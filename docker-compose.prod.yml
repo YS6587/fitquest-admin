@@ -1,0 +1,186 @@
+# =============================================================================
+# FitQuest 生产环境 Docker Compose 编排
+# 与 docker-compose.yml（开发环境）独立，互不影响
+#
+# 用法：
+#   启动全部服务：docker compose -f docker-compose.prod.yml up -d
+#   启动单个服务：docker compose -f docker-compose.prod.yml up -d admin-backend
+#   查看状态：    docker compose -f docker-compose.prod.yml ps
+#   停止服务：    docker compose -f docker-compose.prod.yml stop
+#
+# 注意：生产环境变量从 .env.production 读取，切勿提交到 Git
+# =============================================================================
+version: '3.8'
+
+services:
+  # ===========================================================================
+  # MySQL 8.0 — 数据库服务
+  # 安全：不暴露 3306 端口到宿主机，仅 docker 内网可访问
+  # ===========================================================================
+  mysql:
+    image: mysql:8.0
+    container_name: fitquest-mysql-prod
+    restart: unless-stopped
+    environment:
+      # 所有敏感值从 .env.production 读取，不在此硬编码
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-fitness_gamification}
+    # 【安全】不暴露 MySQL 端口到宿主机公网
+    # 如需从宿主机调试，取消下面注释（仅绑定 127.0.0.1）：
+    # ports:
+    #   - "127.0.0.1:3306:3306"
+    volumes:
+      # 数据持久化 — 容器销毁后数据不丢失
+      - mysql_data_prod:/var/lib/mysql
+      # 初始化 SQL 脚本（首次启动自动执行）
+      - ./backend/sql:/docker-entrypoint-initdb.d
+    networks:
+      - fitquest-prod-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # ===========================================================================
+  # 管理后台后端 — admin-backend
+  # 容器内端口 3000，映射到宿主机 127.0.0.1:3001（仅本机 Nginx 可访问）
+  # ===========================================================================
+  admin-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    # 明确镜像名称，便于部署脚本做版本标记和回滚
+    image: fitquest-admin-backend:latest
+    container_name: fitquest-admin-backend-prod
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      # 只绑定 127.0.0.1，不对外暴露，由宿主机 Nginx 代理
+      - "127.0.0.1:3001:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-fitness_gamification}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${ADMIN_JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      CORS_ORIGIN: ${ADMIN_CORS_ORIGIN:-https://admin.yourdomain.com}
+    networks:
+      - fitquest-prod-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "const http = require('http'); http.get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)});"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # ===========================================================================
+  # 微信小程序后端 — miniapp-backend
+  # context 使用绝对路径（两个项目不在同一目录下）
+  # 容器内端口 3002，映射到宿主机 127.0.0.1:3002
+  # ===========================================================================
+  miniapp-backend:
+    build:
+      # Windows Docker Desktop 支持绝对路径作为 build context
+      # Linux 服务器上需改为实际路径，如 /opt/fitquest/miniapp-backend
+      context: E:/fitquest-backend
+      dockerfile: Dockerfile
+    # 明确镜像名称，便于部署脚本做版本标记和回滚
+    image: fitquest-miniapp-backend:latest
+    container_name: fitquest-miniapp-backend-prod
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      # 只绑定 127.0.0.1，不对外暴露
+      - "127.0.0.1:3002:3002"
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-fitness_gamification}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${MINIAPP_JWT_SECRET}
+      # AI 配置（从 .env.production 读取，不存在则使用模拟模式）
+      AI_PROVIDER: ${AI_PROVIDER:-zhipu}
+      AI_MODEL: ${AI_MODEL:-glm-4.5-air}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_API_URL: ${AI_API_URL:-}
+    networks:
+      - fitquest-prod-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "const http = require('http'); http.get('http://localhost:3002/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)});"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # ===========================================================================
+  # 管理后台前端（可选）— admin-frontend
+  # 生产环境中前端静态文件由宿主机 Nginx 直接 serve（性能更好）
+  # 此服务仅用于快速验证或过渡阶段，默认注释
+  # 如需启用，取消下面注释
+  # ===========================================================================
+  # admin-frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: fitquest-admin-frontend-prod
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - admin-backend
+  #   ports:
+  #     - "127.0.0.1:8080:80"
+  #   networks:
+  #     - fitquest-prod-network
+  #   healthcheck:
+  #     test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "50m"
+  #       max-file: "5"
+
+# =============================================================================
+# Docker 网络 — bridge 模式，容器间通过服务名互相访问
+# =============================================================================
+networks:
+  fitquest-prod-network:
+    driver: bridge
+    name: fitquest-prod-network
+
+# =============================================================================
+# 数据卷 — 持久化存储
+# =============================================================================
+volumes:
+  mysql_data_prod:
+    driver: local
+    name: fitquest-mysql-data-prod

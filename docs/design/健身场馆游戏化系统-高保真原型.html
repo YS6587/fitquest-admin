@@ -1,0 +1,3085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>健身勇者联盟 - 高保真原型</title>
+    
+    <!-- Lottie动画库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    
+    <style>
+        /* ============================================
+           设计系统 - CSS变量
+           ============================================ */
+        :root {
+            /* 主色调 - 紫蓝渐变 */
+            --primary-start: #667eea;
+            --primary-end: #764ba2;
+            --primary-gradient: linear-gradient(135deg, var(--primary-start) 0%, var(--primary-end) 100%);
+            
+            /* 功能色 */
+            --success: #28a745;
+            --success-light: #d4edda;
+            --warning: #ffa502;
+            --warning-light: #fff3cd;
+            --danger: #ff6348;
+            --danger-light: #f8d7da;
+            --info: #007aff;
+            --info-light: #d1ecf1;
+            
+            /* 中性色 */
+            --bg-primary: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-hint: #999999;
+            --border: #e0e0e0;
+            
+            /* 特效色 */
+            --gold: #ffd700;
+            --gold-dark: #ffa500;
+            --exp-bar: #ffd700;
+            
+            /* 间距系统（4px基准）*/
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 12px;
+            --space-base: 16px;
+            --space-lg: 20px;
+            --space-xl: 24px;
+            --space-2xl: 32px;
+            --space-3xl: 48px;
+            
+            /* 字体系统 */
+            --font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+            --font-mono: "SF Mono", "DIN Alternate", "Menlo", monospace;
+            
+            /* 字号层级 */
+            --text-xs: 12px;
+            --text-sm: 14px;
+            --text-base: 16px;
+            --text-lg: 18px;
+            --text-xl: 24px;
+            --text-2xl: 32px;
+            
+            /* 字重 */
+            --font-regular: 400;
+            --font-medium: 500;
+            --font-bold: 700;
+            
+            /* 阴影系统 */
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.15);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.2);
+            --shadow-glow: 0 0 20px rgba(102, 126, 234, 0.5);
+            
+            /* 圆角 */
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-full: 50%;
+            
+            /* 动画时长 */
+            --duration-fast: 200ms;
+            --duration-normal: 300ms;
+            --duration-slow: 500ms;
+            
+            /* 缓动函数 */
+            --ease-out: ease-out;
+            --ease-in-out: ease-in-out;
+        }
+        
+        /* ============================================
+           基础样式重置
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-primary);
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        /* ============================================
+           手机模拟器框架
+           ============================================ */
+        .phone-simulator-container {
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .phone-frame {
+            width: 375px;
+            height: 812px;
+            background: var(--bg-card);
+            border-radius: 40px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            position: relative;
+            border: 8px solid #333;
+            flex-shrink: 0;
+        }
+        
+        .phone-frame::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 25px;
+            background: #333;
+            border-radius: 0 0 20px 20px;
+            z-index: 1000;
+        }
+        
+        /* ============================================
+           页面容器
+           ============================================ */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            opacity: 0;
+            transform: translateX(100%);
+            transition: opacity var(--duration-normal) var(--ease-out),
+                        transform var(--duration-normal) var(--ease-out);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .page.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .page.exit-left {
+            opacity: 0;
+            transform: translateX(-100%);
+        }
+        
+        .page.enter-right {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+        
+        /* ============================================
+           状态栏
+           ============================================ */
+        .status-bar {
+            height: 44px;
+            background: var(--bg-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 var(--space-lg);
+            font-size: var(--text-sm);
+            color: var(--text-primary);
+            border-bottom: 0.5px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .status-bar-left {
+            font-weight: var(--font-medium);
+        }
+        
+        .status-bar-right {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+        
+        /* ============================================
+           用户卡片
+           ============================================ */
+        .user-card {
+            background: var(--primary-gradient);
+            padding: var(--space-lg);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .user-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+        
+        @keyframes shimmer {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-20%, -20%); }
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: var(--space-base);
+            margin-bottom: var(--space-base);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: var(--radius-full);
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: var(--font-bold);
+            color: var(--primary-start);
+            box-shadow: var(--shadow-md);
+            flex-shrink: 0;
+        }
+        
+        .user-details {
+            flex: 1;
+        }
+        
+        .user-details h2 {
+            font-size: var(--text-lg);
+            margin-bottom: var(--space-xs);
+            font-weight: var(--font-bold);
+        }
+        
+        .user-details p {
+            font-size: var(--text-sm);
+            opacity: 0.9;
+        }
+        
+        .xp-section {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .xp-bar {
+            background: rgba(255, 255, 255, 0.3);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: var(--space-xs);
+        }
+        
+        .xp-fill {
+            background: var(--gold);
+            height: 100%;
+            border-radius: 4px;
+            transition: width var(--duration-slow) var(--ease-out);
+            position: relative;
+        }
+        
+        .xp-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.4) 50%,
+                transparent 100%
+            );
+            animation: xp-shine 2s ease-in-out infinite;
+        }
+        
+        @keyframes xp-shine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .xp-text {
+            font-size: var(--text-xs);
+            opacity: 0.9;
+            font-family: var(--font-mono);
+        }
+        
+        /* ============================================
+           今日进度区
+           ============================================ */
+        .daily-progress {
+            padding: var(--space-base) var(--space-lg);
+            background: var(--bg-card);
+            border-bottom: 0.5px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .progress-info {
+            display: flex;
+            align-items: center;
+            gap: var(--space-base);
+        }
+        
+        .progress-info strong {
+            font-size: var(--text-sm);
+            color: var(--text-primary);
+        }
+        
+        .progress-bar {
+            width: 150px;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, var(--warning) 0%, var(--danger) 100%);
+            height: 100%;
+            border-radius: 4px;
+            transition: width var(--duration-slow) var(--ease-out);
+        }
+        
+        .progress-text {
+            font-size: var(--text-sm);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+        }
+        
+        /* ============================================
+           任务卡片
+           ============================================ */
+        .task-list {
+            padding: var(--space-base);
+            padding-bottom: var(--space-base);
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .task-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: var(--space-base);
+            margin-bottom: var(--space-base);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all var(--duration-fast) var(--ease-out);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .task-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--border);
+            transition: background var(--duration-fast) var(--ease-out);
+        }
+        
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .task-item:hover::before {
+            background: var(--primary-start);
+        }
+        
+        .task-item.completed {
+            background: #f0f9ff;
+            border-color: var(--success);
+        }
+        
+        .task-item.completed::before {
+            background: var(--success);
+        }
+        
+        .task-info {
+            flex: 1;
+        }
+        
+        .task-info h3 {
+            font-size: var(--text-base);
+            color: var(--text-primary);
+            margin-bottom: var(--space-xs);
+            font-weight: var(--font-medium);
+        }
+        
+        .task-info p {
+            font-size: var(--text-xs);
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        
+        .task-meta {
+            display: flex;
+            gap: var(--space-md);
+            margin-top: var(--space-sm);
+        }
+        
+        .task-xp, .task-coins {
+            font-size: var(--text-xs);
+            font-family: var(--font-mono);
+            font-weight: var(--font-medium);
+        }
+        
+        .task-xp {
+            color: var(--warning);
+        }
+        
+        .task-coins {
+            color: var(--gold-dark);
+        }
+        
+        .task-status {
+            width: 24px;
+            height: 24px;
+            border-radius: var(--radius-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--text-xs);
+            flex-shrink: 0;
+            margin-left: var(--space-base);
+        }
+        
+        .task-status.completed {
+            background: var(--success);
+            color: white;
+        }
+        
+        .task-status.in-progress {
+            background: var(--info);
+            color: white;
+        }
+        
+        .task-status.not-started {
+            background: var(--border);
+            color: var(--text-hint);
+        }
+        
+        /* ============================================
+           底部导航栏
+           ============================================ */
+        .bottom-nav {
+            flex-shrink: 0;
+            height: 60px;
+            background: var(--bg-card);
+            border-top: 0.5px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 var(--space-sm);
+            z-index: 100;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            cursor: pointer;
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: var(--radius-sm);
+            transition: all var(--duration-fast) var(--ease-out);
+            font-size: var(--text-xs);
+            color: var(--text-hint);
+            text-decoration: none;
+            flex: 1;
+        }
+        
+        .nav-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: var(--primary-start);
+        }
+        
+        .nav-item.active {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .nav-item-icon {
+            font-size: 20px;
+            line-height: 1;
+        }
+        
+        .nav-item-label {
+            font-size: 10px;
+            font-weight: var(--font-medium);
+        }
+        
+        /* ============================================
+           按钮组件
+           ============================================ */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: var(--text-base);
+            font-weight: var(--font-medium);
+            cursor: pointer;
+            transition: all var(--duration-fast) var(--ease-out);
+            font-family: var(--font-family);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .btn-primary:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+            box-shadow: var(--shadow-md);
+        }
+        
+        .btn-block {
+            width: 100%;
+        }
+        
+        .btn-lg {
+            padding: 16px 32px;
+            font-size: var(--text-lg);
+            border-radius: var(--radius-md);
+        }
+        
+        /* ============================================
+           徽章组件
+           ============================================ */
+        .badge {
+            width: 50px;
+            height: 50px;
+            border-radius: var(--radius-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        
+        .badge.unlocked {
+            background: var(--gold);
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        .badge.locked {
+            background: var(--border);
+            color: var(--text-hint);
+        }
+        
+        /* ============================================
+           任务详情页
+           ============================================ */
+        .task-detail {
+            padding: var(--space-lg);
+        }
+        
+        .task-detail-header {
+            text-align: center;
+            margin-bottom: var(--space-xl);
+        }
+        
+        .task-detail-icon {
+            font-size: 48px;
+            margin-bottom: var(--space-base);
+        }
+        
+        .task-detail-title {
+            font-size: var(--text-xl);
+            font-weight: var(--font-bold);
+            color: var(--text-primary);
+            margin-bottom: var(--space-sm);
+        }
+        
+        .task-detail-difficulty {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            margin-bottom: var(--space-base);
+        }
+        
+        .star {
+            font-size: 20px;
+        }
+        
+        .star.filled {
+            color: var(--gold);
+        }
+        
+        .star.empty {
+            color: var(--border);
+        }
+        
+        .task-detail-desc {
+            font-size: var(--text-base);
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: var(--space-xl);
+        }
+        
+        .task-conditions, .task-rewards {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: var(--space-base);
+            margin-bottom: var(--space-base);
+        }
+        
+        .section-title {
+            font-size: var(--text-base);
+            font-weight: var(--font-bold);
+            color: var(--text-primary);
+            margin-bottom: var(--space-base);
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+        
+        .condition-item, .reward-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-base);
+            padding: var(--space-sm) 0;
+            border-bottom: 0.5px solid var(--border);
+            font-size: var(--text-sm);
+            color: var(--text-secondary);
+        }
+        
+        .condition-item:last-child, .reward-item:last-child {
+            border-bottom: none;
+        }
+        
+        .reward-value {
+            font-family: var(--font-mono);
+            font-weight: var(--font-bold);
+            margin-left: auto;
+        }
+        
+        .reward-xp {
+            color: var(--warning);
+        }
+        
+        .reward-coins {
+            color: var(--gold-dark);
+        }
+        
+        /* ============================================
+           任务完成庆祝页
+           ============================================ */
+        .celebration-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            animation: fadeIn var(--duration-normal) var(--ease-out) forwards;
+        }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        
+        .celebration-content {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--space-2xl);
+            text-align: center;
+            max-width: 320px;
+            width: 90%;
+            transform: scale(0.8);
+            animation: scaleIn var(--duration-normal) var(--ease-out) forwards;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        @keyframes scaleIn {
+            to {
+                transform: scale(1);
+            }
+        }
+        
+        .celebration-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary-gradient);
+        }
+        
+        .celebration-icon {
+            font-size: 80px;
+            margin-bottom: var(--space-lg);
+            animation: bounce 0.6s var(--ease-out) forwards;
+        }
+        
+        @keyframes bounce {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .celebration-title {
+            font-size: var(--text-2xl);
+            font-weight: var(--font-bold);
+            color: var(--text-primary);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .rewards-container {
+            background: #f8f9fa;
+            border-radius: var(--radius-md);
+            padding: var(--space-xl);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .reward-item-celebration {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: var(--space-lg);
+        }
+        
+        .reward-box {
+            text-align: center;
+        }
+        
+        .reward-value-large {
+            font-size: var(--text-2xl);
+            font-weight: var(--font-bold);
+            font-family: var(--font-mono);
+            color: var(--warning);
+            animation: countUp 1s var(--ease-out) forwards;
+        }
+        
+        @keyframes countUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .reward-label {
+            font-size: var(--text-xs);
+            color: var(--text-secondary);
+            margin-top: var(--space-xs);
+        }
+        
+        .celebration-message {
+            font-size: var(--text-base);
+            color: var(--text-secondary);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .btn-claim {
+            animation: pulse 2s var(--ease-in-out) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(102, 126, 234, 0); }
+        }
+        
+        /* Lottie容器 */
+        #lottie-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        
+        /* ============================================
+           AI辅助页面
+           ============================================ */
+        .ai-container {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .ai-tabs {
+            display: flex;
+            background: var(--bg-card);
+            border-bottom: 0.5px solid var(--border);
+            flex-shrink: 0;
+        }
+        
+        .ai-tab {
+            flex: 1;
+            padding: var(--space-base);
+            text-align: center;
+            font-size: var(--text-sm);
+            font-weight: var(--font-medium);
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all var(--duration-fast) var(--ease-out);
+        }
+        
+        .ai-tab.active {
+            color: var(--primary-start);
+            border-bottom-color: var(--primary-start);
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .ai-section {
+            display: none;
+            padding: var(--space-base);
+        }
+        
+        .ai-section.active {
+            display: block;
+        }
+        
+        .ai-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: var(--space-lg);
+            margin-bottom: var(--space-base);
+        }
+        
+        .ai-card-title {
+            font-size: var(--text-base);
+            font-weight: var(--font-bold);
+            color: var(--text-primary);
+            margin-bottom: var(--space-base);
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+        
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-sm);
+            margin-bottom: var(--space-base);
+        }
+        
+        .template-item {
+            padding: var(--space-base);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--duration-fast) var(--ease-out);
+            background: var(--bg-card);
+        }
+        
+        .template-item:hover {
+            border-color: var(--primary-start);
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .template-item.selected {
+            border-color: var(--primary-start);
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .template-icon {
+            font-size: 32px;
+            margin-bottom: var(--space-xs);
+        }
+        
+        .template-name {
+            font-size: var(--text-sm);
+            font-weight: var(--font-medium);
+            color: var(--text-primary);
+        }
+        
+        .form-group {
+            margin-bottom: var(--space-base);
+        }
+        
+        .form-label {
+            display: block;
+            font-size: var(--text-sm);
+            font-weight: var(--font-medium);
+            color: var(--text-primary);
+            margin-bottom: var(--space-xs);
+        }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: var(--text-sm);
+            font-family: var(--font-family);
+            color: var(--text-primary);
+            background: var(--bg-card);
+            transition: border-color var(--duration-fast) var(--ease-out);
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary-start);
+        }
+        
+        .form-textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-md);
+            padding: var(--space-2xl);
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--duration-fast) var(--ease-out);
+            background: #fafafa;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary-start);
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: var(--space-base);
+        }
+        
+        .upload-text {
+            font-size: var(--text-sm);
+            color: var(--text-secondary);
+        }
+        
+        .analysis-result {
+            background: #f8f9fa;
+            border-radius: var(--radius-md);
+            padding: var(--space-lg);
+            margin-top: var(--space-base);
+        }
+        
+        .analysis-section {
+            margin-bottom: var(--space-base);
+        }
+        
+        .analysis-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .analysis-label {
+            font-size: var(--text-xs);
+            font-weight: var(--font-bold);
+            color: var(--primary-start);
+            margin-bottom: var(--space-xs);
+            text-transform: uppercase;
+        }
+        
+        .analysis-content {
+            font-size: var(--text-sm);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+        
+        .score-bar {
+            background: var(--border);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: var(--space-xs);
+        }
+        
+        .score-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width var(--duration-slow) var(--ease-out);
+        }
+        
+        .score-fill.high {
+            background: var(--success);
+        }
+        
+        .score-fill.medium {
+            background: var(--warning);
+        }
+        
+        .score-fill.low {
+            background: var(--danger);
+        }
+        
+        /* ============================================
+           成就页面
+           ============================================ */
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-base);
+            padding: var(--space-base);
+            padding-bottom: 80px;
+        }
+        
+        .achievement-item {
+            text-align: center;
+        }
+        
+        .achievement-badge {
+            width: 80px;
+            height: 80px;
+            border-radius: var(--radius-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin: 0 auto var(--space-sm);
+            transition: all var(--duration-fast) var(--ease-out);
+        }
+        
+        .achievement-badge.unlocked {
+            background: var(--gold);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            animation: glow 2s ease-in-out infinite;
+        }
+        
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(255, 215, 0, 0.8); }
+        }
+        
+        .achievement-badge.locked {
+            background: var(--border);
+            color: var(--text-hint);
+        }
+        
+        .achievement-name {
+            font-size: var(--text-xs);
+            color: var(--text-secondary);
+            font-weight: var(--font-medium);
+        }
+        
+        /* ============================================
+           控制面板（演示用）
+           ============================================ */
+        .control-panel {
+            background: var(--bg-card);
+            padding: var(--space-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .control-panel h2 {
+            font-size: var(--text-xl);
+            color: var(--text-primary);
+            margin-bottom: var(--space-lg);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: var(--space-base);
+            flex-wrap: wrap;
+        }
+        
+        .prototype-info {
+            background: var(--bg-card);
+            padding: var(--space-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .prototype-info h2 {
+            font-size: var(--text-xl);
+            color: var(--text-primary);
+            margin-bottom: var(--space-lg);
+        }
+        
+        .prototype-info ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .prototype-info li {
+            padding: var(--space-sm) 0;
+            border-bottom: 0.5px solid #f0f0f0;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: var(--text-sm);
+        }
+        
+        .prototype-info li::before {
+            content: "✓ ";
+            color: var(--success);
+            font-weight: var(--font-bold);
+        }
+        
+        /* ============================================
+           响应式设计
+           ============================================ */
+        @media (max-width: 768px) {
+            .phone-simulator-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .control-panel, .prototype-info {
+                width: 100%;
+                max-width: 375px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 控制面板（演示用） -->
+    <div class="control-panel">
+        <h2>🎮 原型控制面板</h2>
+        <div class="button-group">
+            <button class="btn btn-primary" onclick="navigateTo('home')">🏠 主页</button>
+            <button class="btn btn-primary" onclick="navigateTo('task-detail')">📋 任务详情</button>
+            <button class="btn btn-success" onclick="showCelebration()">🎉 任务完成</button>
+            <button class="btn btn-primary" onclick="navigateTo('achievements')">🏆 成就</button>
+            <button class="btn btn-primary" onclick="navigateTo('profile')">👤 个人资料</button>
+            <button class="btn btn-primary" onclick="navigateTo('team')">👥 团队</button>
+            <button class="btn btn-primary" onclick="navigateTo('member-management')">👥 会员管理</button>
+        </div>
+    </div>
+    
+    <div class="phone-simulator-container">
+        <div>
+            <!-- 手机框架 -->
+            <div class="phone-frame" id="phoneFrame">
+                <!-- 主页 -->
+                <div class="page active" id="page-home">
+                    <div class="status-bar">
+                        <span class="status-bar-left">9:41</span>
+                        <span class="status-bar-right">🔋 100%</span>
+                    </div>
+                    
+                    <div class="user-card">
+                        <div class="user-profile">
+                            <div class="avatar">张</div>
+                            <div class="user-details">
+                                <h2>张三</h2>
+                                <p>Lv.15 召唤师</p>
+                            </div>
+                        </div>
+                        <div class="xp-section">
+                            <div class="xp-bar">
+                                <div class="xp-fill" style="width: 85%;"></div>
+                            </div>
+                            <div class="xp-text">8500/10000 XP</div>
+                        </div>
+                    </div>
+                    
+                    <div class="daily-progress">
+                        <div class="progress-info">
+                            <strong>今日任务</strong>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 37.5%;"></div>
+                            </div>
+                            <span class="progress-text">3/8</span>
+                        </div>
+                    </div>
+                    
+                    <div class="task-list" id="taskListHome">
+                        <!-- 任务列表将通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="bottom-nav">
+                        <div class="nav-item active" onclick="navigateTo('home')">
+                            <span class="nav-item-icon">📋</span>
+                            <span class="nav-item-label">任务</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('ai')">
+                            <span class="nav-item-icon">🤖</span>
+                            <span class="nav-item-label">AI辅助</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('achievements')">
+                            <span class="nav-item-icon">🏆</span>
+                            <span class="nav-item-label">成就</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('team')">
+                            <span class="nav-item-icon">👥</span>
+                            <span class="nav-item-label">团队</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('profile')">
+                            <span class="nav-item-icon">👤</span>
+                            <span class="nav-item-label">我</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 任务详情页 -->
+                <div class="page" id="page-task-detail">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('home')">← 返回</span>
+                        <span class="status-bar-right">🔋 100%</span>
+                    </div>
+                    
+                    <div class="task-detail">
+                        <div class="task-detail-header">
+                            <div class="task-detail-icon" id="taskDetailIcon">📞</div>
+                            <h2 class="task-detail-title" id="taskDetailTitle">召唤行动</h2>
+                            <div class="task-detail-difficulty" id="taskDetailDifficulty">
+                                <span class="star filled">⭐</span>
+                                <span class="star filled">⭐</span>
+                                <span class="star empty">⭐</span>
+                            </div>
+                        </div>
+                        
+                        <p class="task-detail-desc" id="taskDetailDesc">
+                            通过抖音团购等渠道邀约顾客到店，完成召唤任务可获得经验值和能量币奖励。
+                        </p>
+                        
+                        <div class="task-info-tags" id="taskInfoTags" style="display: flex; gap: var(--space-sm); margin-bottom: var(--space-base); flex-wrap: wrap;">
+                            <!-- 动态生成：预计时间、XP、金币 -->
+                        </div>
+                        
+                        <div class="task-conditions" id="taskConditions">
+                            <h3 class="section-title">📝 完成条件</h3>
+                            <div class="condition-item">
+                                <span>○</span>
+                                <span>完成所有步骤</span>
+                            </div>
+                        </div>
+                        
+                        <div class="task-steps" id="taskSteps" style="margin-bottom: var(--space-base);">
+                            <h3 class="section-title">📋 任务步骤</h3>
+                            <!-- 动态生成步骤 -->
+                        </div>
+                        
+                        <div class="task-tips" id="taskTips" style="margin-bottom: var(--space-base);">
+                            <h3 class="section-title">💡 技巧提示</h3>
+                            <!-- 动态生成提示 -->
+                        </div>
+                        
+                        <div class="task-requirements" id="taskRequirements" style="margin-bottom: var(--space-base);">
+                            <h3 class="section-title">📦 所需准备</h3>
+                            <!-- 动态生成所需物品 -->
+                        </div>
+                        
+                        <div class="task-rewards" id="taskRewards">
+                            <h3 class="section-title">🎁 任务奖励</h3>
+                            <div class="reward-item">
+                                <span>⚡ 经验值</span>
+                                <span class="reward-value reward-xp" id="taskRewardXp">+30 XP</span>
+                            </div>
+                            <div class="reward-item">
+                                <span>💰 能量币</span>
+                                <span class="reward-value reward-coins" id="taskRewardCoins">+20 币</span>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary btn-block btn-lg" onclick="startTask()" id="startTaskBtn">开始任务</button>
+                    </div>
+                </div>
+                
+                <!-- 任务进行中页 -->
+                <div class="page" id="page-task-in-progress">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('task-detail')">← 返回</span>
+                        <span class="status-bar-right">🔋 100%</span>
+                    </div>
+                    
+                    <div style="padding: var(--space-xl); text-align: center;">
+                        <div style="font-size: 64px; margin-bottom: var(--space-xl);">⏱️</div>
+                        <h2 style="font-size: var(--text-xl); margin-bottom: var(--space-base);">任务进行中</h2>
+                        <p style="color: var(--text-secondary); margin-bottom: var(--space-2xl);">正在执行：召唤行动</p>
+                        
+                        <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-xl); margin-bottom: var(--space-2xl);">
+                            <div style="font-size: 48px; font-weight: var(--font-bold); font-family: var(--font-mono); color: var(--primary-start); margin-bottom: var(--space-base);" id="timer">00:00</div>
+                            <div style="font-size: var(--text-sm); color: var(--text-secondary);">已邀约：2/3 人</div>
+                        </div>
+                        
+                        <button class="btn btn-success btn-block btn-lg" onclick="completeTask()">✓ 完成任务</button>
+                    </div>
+                </div>
+                
+                <!-- AI辅助页面 -->
+                <div class="page" id="page-ai" style="display: flex; flex-direction: column;">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('home')">← 返回</span>
+                        <span class="status-bar-right">🤖 AI辅助</span>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); border-bottom: 0.5px solid var(--border); flex-shrink: 0;">
+                        <h2 style="font-size: var(--text-lg); font-weight: var(--font-bold);">🤖 AI辅助系统</h2>
+                        <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-xs);">智能训练计划生成 + 谈单话术分析</p>
+                    </div>
+                    
+                    <div class="ai-tabs" style="flex-shrink: 0;">
+                        <div class="ai-tab active" onclick="switchAITab('plan')">📋 训练计划</div>
+                        <div class="ai-tab" onclick="switchAITab('analysis')">🎙️ 谈单分析</div>
+                    </div>
+                    
+                    <div class="ai-container" id="aiContainer">
+                        <!-- 训练计划生成器 -->
+                        <div class="ai-section active" id="aiPlanSection">
+                            <div class="ai-card">
+                                <div class="ai-card-title">📋 选择训练模板</div>
+                                <div class="template-grid" id="templateGrid">
+                                    <!-- 模板将通过JS动态生成 -->
+                                </div>
+                            </div>
+                            
+                            <div class="ai-card">
+                                <div class="ai-card-title">👤 会员信息</div>
+                                <div class="form-group">
+                                    <label class="form-label">会员姓名</label>
+                                    <input type="text" class="form-input" id="memberName" placeholder="请输入会员姓名">
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-base);">
+                                    <div class="form-group">
+                                        <label class="form-label">年龄</label>
+                                        <input type="number" class="form-input" id="memberAge" placeholder="年龄">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">健身水平</label>
+                                        <select class="form-select" id="memberLevel">
+                                            <option value="beginner">初级</option>
+                                            <option value="intermediate">中级</option>
+                                            <option value="advanced">高级</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">健身目标</label>
+                                    <select class="form-select" id="memberGoal">
+                                        <option value="weight-loss">减脂</option>
+                                        <option value="muscle-gain">增肌</option>
+                                        <option value="body-shaping">塑形</option>
+                                        <option value="rehabilitation">康复</option>
+                                        <option value="strength">力量提升</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">每周训练天数</label>
+                                    <select class="form-select" id="trainingDays">
+                                        <option value="3">3天/周</option>
+                                        <option value="4">4天/周</option>
+                                        <option value="5">5天/周</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">特殊需求/限制（选填）</label>
+                                    <textarea class="form-textarea" id="specialNeeds" placeholder="例如：膝盖有伤，需要避免深蹲"></textarea>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary btn-block btn-lg" onclick="generateTrainingPlan()">🤖 生成训练计划</button>
+                            
+                            <div id="planResult" style="display: none; margin-top: var(--space-base);">
+                                <div class="ai-card">
+                                    <div class="ai-card-title">📄 生成的训练计划</div>
+                                    <div id="planContent" style="font-size: var(--text-sm); color: var(--text-primary); line-height: 1.8;">
+                                        <!-- 生成的计划将显示在这里 -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 谈单录音分析 -->
+                        <div class="ai-section" id="aiAnalysisSection">
+                            <div class="ai-card">
+                                <div class="ai-card-title">🎙️ 上传谈单录音</div>
+                                <div class="upload-area" id="uploadArea" onclick="document.getElementById('audioFile').click()">
+                                    <div class="upload-icon">🎙️</div>
+                                    <div class="upload-text">
+                                        <strong>点击上传录音文件</strong><br>
+                                        支持 MP3、WAV、M4A 格式<br>
+                                        或拖拽文件到此处
+                                    </div>
+                                </div>
+                                <input type="file" id="audioFile" accept="audio/*" style="display: none;" onchange="handleAudioUpload(event)">
+                            </div>
+                            
+                            <div class="ai-card">
+                                <div class="ai-card-title">🎤 或录制谈话</div>
+                                <div style="text-align: center; padding: var(--space-lg) 0;">
+                                    <button class="btn btn-primary btn-lg" id="recordBtn" onclPermission="toggleRecording()">
+                                        🎤 开始录音
+                                    </button>
+                                    <div id="recordingStatus" style="margin-top: var(--space-base); font-size: var(--text-sm); color: var(--text-secondary);">
+                                        点击上方按钮开始录制谈单过程
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="analysisResult" style="display: none;">
+                                <div class="ai-card">
+                                    <div class="ai-card-title">📊 谈单分析结果</div>
+                                    
+                                    <div class="analysis-result">
+                                        <div class="analysis-section">
+                                            <div class="analysis-label">🎯 谈话要点</div>
+                                            <div class="analysis-content" id="keyPoints">
+                                                <!-- 动态生成 -->
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="analysis-section">
+                                            <div class="analysis-label">💡 客户痛点</div>
+                                            <div class="analysis-content" id="painPoints">
+                                                <!-- 动态生成 -->
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="analysis-section">
+                                            <div class="analysis-label">💬 话术建议</div>
+                                            <div class="analysis-content" id="talkSuggestions">
+                                                <!-- 动态生成 -->
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="analysis-section">
+                                            <div class="analysis-label">📈 成交概率</div>
+                                            <div style="display: flex; align-items: center; gap: var(--space-base); margin-top: var(--space-xs);">
+                                                <div class="score-bar" style="flex: 1;">
+                                                    <div class="score-fill" id="successScore" style="width: 0%;"></div>
+                                                </div>
+                                                <span style="font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--success);" id="scoreText">0%</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="analysis-section">
+                                            <div class="analysis-label">✅ 后续行动建议</div>
+                                            <div class="analysis-content" id="followUpActions">
+                                                <!-- 动态生成 -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bottom-nav">
+                        <div class="nav-item" onclick="navigateTo('home')">
+                            <span class="nav-item-icon">📋</span>
+                            <span class="nav-item-label">任务</span>
+                        </div>
+                        <div class="nav-item active" onclick="navigateTo('ai')">
+                            <span class="nav-item-icon">🤖</span>
+                            <span class="nav-item-label">AI辅助</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('achievements')">
+                            <span class="nav-item-icon">🏆</span>
+                            <span class="nav-item-label">成就</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('team')">
+                            <span class="nav-item-icon">👥</span>
+                            <span class="nav-item-label">团队</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('profile')">
+                            <span class="nav-item-icon">👤</span>
+                            <span class="nav-item-label">我</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 成就页面 -->
+                <div class="page" id="page-achievements" style="display: flex; flex-direction: column;">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('home')">← 返回</span>
+                        <span class="status-bar-right">🏆 <span id="achievementCount">3/12</span></span>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); border-bottom: 0.5px solid var(--border); flex-shrink: 0;">
+                        <h2 style="font-size: var(--text-lg); font-weight: var(--font-bold);">🏆 成就徽章</h2>
+                        <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-xs);">已解锁 3/12 个成就</p>
+                    </div>
+                    
+                    <div class="achievements-grid" id="achievementsGrid" style="flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;">
+                        <!-- 成就将通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="bottom-nav">
+                        <div class="nav-item" onclick="navigateTo('home')">
+                            <span class="nav-item-icon">📋</span>
+                            <span class="nav-item-label">任务</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('ai')">
+                            <span class="nav-item-icon">🤖</span>
+                            <span class="nav-item-label">AI辅助</span>
+                        </div>
+                        <div class="nav-item active" onclick="navigateTo('achievements')">
+                            <span class="nav-item-icon">🏆</span>
+                            <span class="nav-item-label">成就</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('team')">
+                            <span class="nav-item-icon">👥</span>
+                            <span class="nav-item-label">团队</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('profile')">
+                            <span class="nav-item-icon">👤</span>
+                            <span class="nav-item-label">我</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 个人资料页面 -->
+                <div class="page" id="page-profile" style="display: flex; flex-direction: column;">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('home')">← 返回</span>
+                        <span class="status-bar-right">👤 我</span>
+                    </div>
+                    
+                    <div style="padding: var(--space-2xl); text-align: center; border-bottom: 0.5px solid var(--border); flex-shrink: 0;">
+                        <div style="width: 80px; height: 80px; border-radius: var(--radius-full); background: var(--primary-gradient); margin: 0 auto var(--space-base); display: flex; align-items: center; justify-content: center; font-size: 32px; color: white; font-weight: var(--font-bold); box-shadow: var(--shadow-md);">张</div>
+                        <h2 style="font-size: var(--text-xl); margin-bottom: var(--space-xs);">张三</h2>
+                        <p style="color: var(--text-secondary); font-size: var(--text-sm);">Lv.15 召唤师</p>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;">
+                        <div style="background: #f8f9fa; border-radius: var(--radius-md); padding: var(--space-lg); margin-bottom: var(--space-lg);">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-base);">
+                                <div>
+                                    <div style="font-size: var(--text-sm); color: var(--text-secondary);">经验值</div>
+                                    <div style="font-size: var(--text-xl); font-weight: var(--font-bold); color: var(--warning);">8500/10000</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="font-size: var(--text-sm); color: var(--text-secondary);">能量币</div>
+                                    <div style="font-size: var(--text-xl); font-weight: var(--font-bold); color: var(--info);">3500</div>
+                                </div>
+                            </div>
+                            <div style="background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
+                                <div style="background: var(--gold); height: 100%; width: 85%; border-radius: 4px;"></div>
+                            </div>
+                        </div>
+                        
+                        <h3 style="font-size: var(--text-base); margin-bottom: var(--space-base);">🎯 技能树</h3>
+                        <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-base); margin-bottom: var(--space-base);">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: var(--font-medium);">召唤术</div>
+                                    <div style="font-size: var(--text-xs); color: var(--text-secondary);">邀约成功率 +10%</div>
+                                </div>
+                                <div style="background: var(--success); color: white; padding: 4px 12px; border-radius: 12px; font-size: var(--text-xs);">Lv.2</div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-base); margin-bottom: var(--space-base);">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: var(--font-medium);">交际术</div>
+                                    <div style="font-size: var(--text-xs); color: var(--text-secondary);">顾客满意度 +5%</div>
+                                </div>
+                                <div style="background: var(--warning); color: white; padding: 4px 12px; border-radius: 12px; font-size: var(--text-xs);">Lv.1</div>
+                            </div>
+                        </div>
+                        
+                        <h3 style="font-size: var(--text-base); margin-bottom: var(--space-base);">📋 管理功能</h3>
+                        <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; margin-bottom: var(--space-base);">
+                            <div style="padding: var(--space-base); display: flex; align-items: center; gap: var(--space-base); cursor: pointer; border-bottom: 0.5px solid var(--border);" onclick="navigateTo('member-management')">
+                                <div style="font-size: 24px;">👥</div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: var(--font-medium);">会员管理</div>
+                                    <div style="font-size: var(--text-xs); color: var(--text-secondary);">管理会员信息和到期时间</div>
+                                </div>
+                                <div style="color: var(--text-hint);">›</div>
+                            </div>
+                            <div style="padding: var(--space-base); display: flex; align-items: center; gap: var(--space-base); cursor: pointer; border-bottom: 0.5px solid var(--border);" onclick="navigateTo('admin-supervision')">
+                                <div style="font-size: 24px;">🔍</div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: var(--font-medium);">监督面板</div>
+                                    <div style="font-size: var(--text-xs); color: var(--text-secondary);">任务监督、信用分、审核</div>
+                                </div>
+                                <div style="color: var(--text-hint);">›</div>
+                            </div>
+                            <div style="padding: var(--space-base); display: flex; align-items: center; gap: var(--space-base); cursor: pointer;">
+                                <div style="font-size: 24px;">📊</div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: var(--font-medium);">数据报表</div>
+                                    <div style="font-size: var(--text-xs); color: var(--text-secondary);">查看场馆经营数据</div>
+                                </div>
+                                <div style="color: var(--text-hint);">›</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                        <div class="bottom-nav">
+                            <div class="nav-item" onclick="navigateTo('home')">
+                                <span class="nav-item-icon">📋</span>
+                                <span class="nav-item-label">任务</span>
+                            </div>
+                            <div class="nav-item" onclick="navigateTo('ai')">
+                                <span class="nav-item-icon">🤖</span>
+                                <span class="nav-item-label">AI辅助</span>
+                            </div>
+                            <div class="nav-item" onclick="navigateTo('achievements')">
+                                <span class="nav-item-icon">🏆</span>
+                                <span class="nav-item-label">成就</span>
+                            </div>
+                            <div class="nav-item" onclick="navigateTo('team')">
+                                <span class="nav-item-icon">👥</span>
+                                <span class="nav-item-label">团队</span>
+                            </div>
+                            <div class="nav-item active" onclick="navigateTo('profile')">
+                                <span class="nav-item-icon">👤</span>
+                                <span class="nav-item-label">我</span>
+                            </div>
+                        </div>
+                </div>
+                
+                <!-- 团队页面 -->
+                <div class="page" id="page-team" style="display: flex; flex-direction: column;">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('home')">← 返回</span>
+                        <span class="status-bar-right">👥 团队</span>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); border-bottom: 0.5px solid var(--border); flex-shrink: 0;">
+                        <h2 style="font-size: var(--text-lg); font-weight: var(--font-bold);">👥 团队成员</h2>
+                        <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-xs);">本周团队经验值：12,500 XP</p>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;" id="teamList">
+                        <!-- 团队成员将通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="bottom-nav">
+                        <div class="nav-item" onclick="navigateTo('home')">
+                            <span class="nav-item-icon">📋</span>
+                            <span class="nav-item-label">任务</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('ai')">
+                            <span class="nav-item-icon">🤖</span>
+                            <span class="nav-item-label">AI辅助</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('achievements')">
+                            <span class="nav-item-icon">🏆</span>
+                            <span class="nav-item-label">成就</span>
+                        </div>
+                        <div class="nav-item active" onclick="navigateTo('team')">
+                            <span class="nav-item-icon">👥</span>
+                            <span class="nav-item-label">团队</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('profile')">
+                            <span class="nav-item-icon">👤</span>
+                            <span class="nav-item-label">我</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 会员管理页面 -->
+                <div class="page" id="page-member-management" style="display: flex; flex-direction: column;">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('profile')">← 返回</span>
+                        <span class="status-bar-right">👥 会员管理</span>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); border-bottom: 0.5px solid var(--border); flex-shrink: 0;">
+                        <h2 style="font-size: var(--text-lg); font-weight: var(--font-bold);">👥 会员管理</h2>
+                        <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-xs);">共 <span id="memberCount">0</span> 名会员</p>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;" id="memberList">
+                        <!-- 会员列表将通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="bottom-nav">
+                        <div class="nav-item" onclick="navigateTo('home')">
+                            <span class="nav-item-icon">📋</span>
+                            <span class="nav-item-label">任务</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('ai')">
+                            <span class="nav-item-icon">🤖</span>
+                            <span class="nav-item-label">AI辅助</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('achievements')">
+                            <span class="nav-item-icon">🏆</span>
+                            <span class="nav-item-label">成就</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('team')">
+                            <span class="nav-item-icon">👥</span>
+                            <span class="nav-item-label">团队</span>
+                        </div>
+                        <div class="nav-item active" onclick="navigateTo('profile')">
+                            <span class="nav-item-icon">👤</span>
+                            <span class="nav-item-label">我</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 会员详情页面 -->
+                <div class="page" id="page-member-detail" style="display: flex; flex-direction: column;">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('member-management')">← 返回</span>
+                        <span class="status-bar-right">👤 会员详情</span>
+                    </div>
+                    
+                    <div style="flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;" id="memberDetailContent">
+                        <!-- 会员详情内容将通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="bottom-nav">
+                        <div class="nav-item" onclick="navigateTo('home')">
+                            <span class="nav-item-icon">📋</span>
+                            <span class="nav-item-label">任务</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('ai')">
+                            <span class="nav-item-icon">🤖</span>
+                            <span class="nav-item-label">AI辅助</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('achievements')">
+                            <span class="nav-item-icon">🏆</span>
+                            <span class="nav-item-label">成就</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('team')">
+                            <span class="nav-item-icon">👥</span>
+                            <span class="nav-item-label">团队</span>
+                        </div>
+                        <div class="nav-item active" onclick="navigateTo('profile')">
+                            <span class="nav-item-icon">👤</span>
+                            <span class="nav-item-label">我</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 管理员监督面板 -->
+                <div class="page" id="page-admin-supervision" style="display: flex; flex-direction: column;">
+                    <div class="status-bar">
+                        <span class="status-bar-left" style="cursor: pointer;" onclick="navigateTo('profile')">← 返回</span>
+                        <span class="status-bar-right">🔍 监督面板</span>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); border-bottom: 0.5px solid var(--border); flex-shrink: 0;">
+                        <h2 style="font-size: var(--text-lg); font-weight: var(--font-bold);">🔍 管理员监督面板</h2>
+                        <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-xs);">实时监控任务执行和信用分</p>
+                    </div>
+                    
+                    <div style="padding: var(--space-base); flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;" id="adminSupervisionContent">
+                        <!-- 监督面板内容将通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="bottom-nav">
+                        <div class="nav-item" onclick="navigateTo('home')">
+                            <span class="nav-item-icon">📋</span>
+                            <span class="nav-item-label">任务</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('ai')">
+                            <span class="nav-item-icon">🤖</span>
+                            <span class="nav-item-label">AI辅助</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('achievements')">
+                            <span class="nav-item-icon">🏆</span>
+                            <span class="nav-item-label">成就</span>
+                        </div>
+                        <div class="nav-item" onclick="navigateTo('team')">
+                            <span class="nav-item-icon">👥</span>
+                            <span class="nav-item-label">团队</span>
+                        </div>
+                        <div class="nav-item active" onclick="navigateTo('profile')">
+                            <span class="nav-item-icon">👤</span>
+                            <span class="nav-item-label">我</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="lottie-container"></div>
+        </div>
+        
+        <div class="prototype-info">
+            <h2 style="margin-top: 30px;">🚀 原型功能说明</h2>
+                <ul>
+                    <li><strong>9个完整页面</strong>：主页、任务详情、任务进行中、AI辅助、成就、个人资料、团队、会员管理、监督面板</li>
+                    <li><strong>AI辅助系统</strong>：训练计划生成器 + 谈单录音分析</li>
+                    <li><strong>会员管理</strong>：查看会员信息、到期时间、会员状态、服务记录、训练计划</li>
+                    <li><strong>管理员监督面板</strong>：实时监控、信用分管理、待审核任务、异常预警</li>
+                    <li><strong>流畅动画</strong>：页面切换动画、任务完成庆祝动画、微交互效果</li>
+                    <li><strong>可交互</strong>：点击底部导航切换页面、点击任务查看详情、完成任务动画</li>
+                    <li><strong>移动端适配</strong>：375px宽度，可直接在手机浏览器中打开</li>
+                    <li><strong>Lottie动画</strong>：任务完成时的庆祝动效（confetti）</li>
+                </ul>
+            
+            <h2 style="margin-top: 30px;">📱 使用说明</h2>
+            <ul>
+                <li>点击上方控制面板的按钮快速切换页面</li>
+                <li>在手机模拟器中点击底部导航栏切换Tab</li>
+                <li>点击任务卡片查看任务详情</li>
+                <li>点击"开始任务"进入任务进行中页面</li>
+                <li>点击"完成任务"触发庆祝动画</li>
+                <li>在"我"页面可以进入会员管理功能</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================
+        // 数据模型
+        // ============================================
+        const userData = {
+            name: "张三",
+            level: 15,
+            class: "召唤师",
+            xp: 8500,
+            xpMax: 10000,
+            coins: 3500,
+            achievements: 3,
+            achievementsTotal: 12
+        };
+        
+        const tasksData = [
+            { 
+                id: 1, 
+                name: "基地启动仪式", 
+                icon: "🏢", 
+                desc: "开灯、开空调、设备检查", 
+                difficulty: 1, 
+                status: "completed", 
+                xp: 10, 
+                coins: 5,
+                estimatedTime: "15分钟",
+                steps: [
+                    "打开场馆大灯和走廊灯",
+                    "开启空调系统，设置适宜温度（22-24°C）",
+                    "检查所有健身设备是否正常运行",
+                    "检查更衣室和淋浴设施",
+                    "确认音响系统和WiFi正常工作"
+                ],
+                tips: "建议提前30分钟到岗，确保会员到达时环境已准备就绪。",
+                requirements: "检查清单、钥匙、工作证"
+            },
+            { 
+                id: 2, 
+                name: "召唤行动", 
+                icon: "📞", 
+                desc: "邀约顾客到店 (0/3)", 
+                difficulty: 2, 
+                status: "in-progress", 
+                xp: 30, 
+                coins: 20,
+                estimatedTime: "30分钟",
+                steps: [
+                    "查看今日预约名单和到期会员列表",
+                    "拨打邀约电话，使用标准话术",
+                    "记录客户回应和到店意向",
+                    "对高意向客户发送确认短信",
+                    "更新CRM系统中的沟通记录"
+                ],
+                tips: "最佳邀约时间：工作日上午10-11点，下午3-5点。避免午休和用餐时间。",
+                requirements: "客户名单、电话、标准话术模板"
+            },
+            { 
+                id: 3, 
+                name: "新手村引导", 
+                icon: "🎯", 
+                desc: "接待新顾客", 
+                difficulty: 2, 
+                status: "not-started", 
+                xp: 40, 
+                coins: 25,
+                estimatedTime: "45分钟",
+                steps: [
+                    "前台登记，核实会员身份信息",
+                    "带领参观场馆设施，介绍各区域功能",
+                    "讲解安全注意事项和器械使用规范",
+                    "协助更衣，引导至训练区域",
+                    "介绍专属教练，安排首次体测"
+                ],
+                tips: "新人第一次到店印象非常重要，保持微笑和耐心，建立信任感。",
+                requirements: "参观手册、会员协议、体测表"
+            },
+            { 
+                id: 4, 
+                name: "体检仪式", 
+                icon: "📊", 
+                desc: "顾客身体评估", 
+                difficulty: 3, 
+                status: "not-started", 
+                xp: 80, 
+                coins: 50,
+                estimatedTime: "40分钟",
+                steps: [
+                    "测量身高、体重、BMI指数",
+                    "使用体脂秤测量体脂率、肌肉量",
+                    "测量胸围、腰围、臀围、大腿围",
+                    "柔韧性测试（坐位体前屈）",
+                    "心肺功能测试（3分钟台阶测试）",
+                    "生成评估报告，制定初步训练建议"
+                ],
+                tips: "测试前确保客户已充分休息，避免剧烈运动后立即测试。数据要准确记录，这是后续训练效果对比的基准。",
+                requirements: "体脂秤、软尺、台阶、体测表、笔"
+            },
+            { 
+                id: 5, 
+                name: "训练指导", 
+                icon: "💪", 
+                desc: "指导顾客训练", 
+                difficulty: 3, 
+                status: "not-started", 
+                xp: 120, 
+                coins: 80,
+                estimatedTime: "60分钟",
+                steps: [
+                    "课前沟通，了解今日身体状态和训练目标",
+                    "热身指导（5-10分钟动态拉伸）",
+                    "按计划进行力量训练，纠正动作姿势",
+                    "有氧训练监督，控制心率区间",
+                    "整理拉伸（5-10分钟静态拉伸）",
+                    "课后反馈，记录训练日志"
+                ],
+                tips: "动作规范性比重量更重要！时刻关注会员动作，避免受伤。多鼓励，建立会员自信心。",
+                requirements: "训练计划、保护带、矿泉水、毛巾"
+            },
+            { 
+                id: 6, 
+                name: "职业进阶", 
+                icon: "🎓", 
+                desc: "转化私教课程", 
+                difficulty: 3, 
+                status: "not-started", 
+                xp: 500, 
+                coins: 300,
+                estimatedTime: "60分钟",
+                steps: [
+                    "分析会员体测数据和训练需求",
+                    "制定个性化训练方案（PPT或手写）",
+                    "预约沟通时间，准备谈单材料",
+                    "展示专业知识和成功案例",
+                    "解答疑虑，处理 objections",
+                    "促成签约，安排首次课程"
+                ],
+                tips: "转化不是推销，而是帮助会员实现目标。倾听比表达更重要，找到会员的真正痛点。",
+                requirements: "体测报告、训练方案模板、成功案例、价目表"
+            },
+        ];
+        
+        const achievementsData = [
+            { id: 1, name: "初学者", icon: "⭐", unlocked: true },
+            { id: 2, name: "社交达人", icon: "🏆", unlocked: true },
+            { id: 3, name: "精准射手", icon: "🎯", unlocked: true },
+            { id: 4, name: "铁人三项", icon: "💪", unlocked: false },
+            { id: 5, name: "团队领袖", icon: "👑", unlocked: false },
+            { id: 6, name: "百万富翁", icon: "💰", unlocked: false },
+            { id: 7, name: "传说勇者", icon: "🦄", unlocked: false },
+            { id: 8, name: "完美主义", icon: "💎", unlocked: false },
+            { id: 9, name: "速跑达人", icon: "🏃", unlocked: false },
+            { id: 10, name: "智慧之星", icon: "🧠", unlocked: false },
+            { id: 11, name: "不屈战士", icon: "⚔️", unlocked: false },
+            { id: 12, name: "全能冠军", icon: "🏅", unlocked: false },
+        ];
+        
+        const teamData = [
+            { name: "张三", level: 15, class: "召唤师", xp: 8500, online: true },
+            { name: "李四", level: 12, class: "战斗导师", xp: 6200, online: true },
+            { name: "王五", level: 18, class: "基地守护者", xp: 12000, online: false },
+            { name: "赵六", level: 10, class: "召唤师", xp: 4500, online: true },
+        ];
+        
+        const templateData = [
+            { id: 1, name: "减脂训练", icon: "🔥", type: "weight-loss", desc: "适合体脂率高的会员" },
+            { id: 2, name: "增肌训练", icon: "💪", type: "muscle-gain", desc: "适合瘦弱体型会员" },
+            { id: 3, name: "塑形训练", icon: "✨", type: "body-shaping", desc: "适合追求线条会员" },
+            { id: 4, name: "力量训练", icon: "🏋️", type: "strength", desc: "适合力量提升需求" },
+            { id: 5, name: "康复训练", icon: "🩹", type: "rehabilitation", desc: "适合运动损伤恢复" },
+            { id: 6, name: "功能性训练", icon: "🎯", type: "functional", desc: "适合运动表现提升" },
+        ];
+        
+        const membersData = [
+            { 
+                id: 1, 
+                name: "李明", 
+                phone: "138****1234", 
+                joinDate: "2025-10-15", 
+                expiryDate: "2026-06-15", 
+                status: "active", 
+                remainingDays: 34, 
+                level: 5,
+                notes: "工作日晚上7-9点有空，喜欢力量训练",
+                serviceRecords: [
+                    { date: "2026-05-10", type: "私教课", description: "胸部+三头肌训练", duration: 60, coach: "张三" },
+                    { date: "2026-05-08", type: "体测", description: "月度体测，体脂率下降2%", duration: 30, coach: "张三" },
+                    { date: "2026-05-05", type: "私教课", description: "背部+二头肌训练", duration: 60, coach: "张三" }
+                ],
+                trainingPlans: [
+                    { id: 1, name: "增肌训练计划", type: "muscle-gain", startDate: "2026-05-01", status: "进行中", progress: 60 },
+                    { id: 2, name: "胸部专项训练", type: "strength", startDate: "2026-05-10", status: "进行中", progress: 20 }
+                ]
+            },
+            { 
+                id: 2, 
+                name: "王芳", 
+                phone: "139****5678", 
+                joinDate: "2025-12-01", 
+                expiryDate: "2026-03-01", 
+                status: "expiring", 
+                remainingDays: 7, 
+                level: 3,
+                notes: "想减脂塑形，有膝盖旧伤，避免深蹲",
+                serviceRecords: [
+                    { date: "2026-05-09", type: "团课", description: "瑜伽课", duration: 45, coach: "李四" },
+                    { date: "2026-05-06", type: "私教课", description: "有氧+核心训练", duration: 60, coach: "李四" }
+                ],
+                trainingPlans: [
+                    { id: 3, name: "减脂塑形计划", type: "weight-loss", startDate: "2026-04-15", status: "进行中", progress: 45 }
+                ]
+            },
+            { 
+                id: 3, 
+                name: "赵强", 
+                phone: "136****9012", 
+                joinDate: "2026-01-10", 
+                expiryDate: "2026-02-10", 
+                status: "expired", 
+                remainingDays: -2, 
+                level: 2,
+                notes: "会籍已过期，需要续费跟进",
+                serviceRecords: [
+                    { date: "2026-02-08", type: "私教课", description: "腿部训练", duration: 60, coach: "王五" }
+                ],
+                trainingPlans: []
+            },
+            { 
+                id: 4, 
+                name: "刘丽", 
+                phone: "137****3456", 
+                joinDate: "2025-09-20", 
+                expiryDate: "2026-09-20", 
+                status: "active", 
+                remainingDays: 131, 
+                level: 8,
+                notes: "VIP会员，每周固定3次，训练认真",
+                serviceRecords: [
+                    { date: "2026-05-11", type: "私教课", description: "功能性训练", duration: 60, coach: "张三" },
+                    { date: "2026-05-09", type: "私教课", description: "上肢力量训练", duration: 60, coach: "张三" },
+                    { date: "2026-05-07", type: "私教课", description: "核心稳定性训练", duration: 60, coach: "张三" }
+                ],
+                trainingPlans: [
+                    { id: 4, name: "综合素质提升计划", type: "functional", startDate: "2026-03-01", status: "进行中", progress: 75 }
+                ]
+            },
+            { 
+                id: 5, 
+                name: "孙伟", 
+                phone: "135****7890", 
+                joinDate: "2026-02-15", 
+                expiryDate: "2026-05-15", 
+                status: "active", 
+                remainingDays: 63, 
+                level: 1,
+                notes: "新手会员，需要多鼓励和指导",
+                serviceRecords: [
+                    { date: "2026-05-10", type: "私教课", description: "器械使用教学", duration: 60, coach: "李四" }
+                ],
+                trainingPlans: [
+                    { id: 5, name: "新手入门计划", type: "rehabilitation", startDate: "2026-02-15", status: "进行中", progress: 30 }
+                ]
+            },
+            { 
+                id: 6, 
+                name: "周娟", 
+                phone: "138****2345", 
+                joinDate: "2025-11-20", 
+                expiryDate: "2026-04-20", 
+                status: "active", 
+                remainingDays: 38, 
+                level: 4,
+                notes: "喜欢团体课，社交性强",
+                serviceRecords: [
+                    { date: "2026-05-08", type: "团课", description: "动感单车", duration: 45, coach: "王五" },
+                    { date: "2026-05-05", type: "团课", description: "普拉提", duration: 45, coach: "李四" }
+                ],
+                trainingPlans: [
+                    { id: 6, name: "塑形训练计划", type: "body-shaping", startDate: "2026-04-01", status: "进行中", progress: 50 }
+                ]
+            },
+        ];
+        
+        // 管理员监督数据
+        const supervisionData = {
+            todayStats: {
+                totalTasks: 28,
+                completedTasks: 18,
+                pendingReview: 5,
+                anomalies: 2,
+                completionRate: 64
+            },
+            staffMonitor: [
+                { name: "张三", level: 15, class: "召唤师", todayTasks: 5, completed: 5, creditScore: 95, status: "正常", anomalies: 0 },
+                { name: "李四", level: 12, class: "战斗导师", todayTasks: 4, completed: 3, creditScore: 88, status: "正常", anomalies: 1 },
+                { name: "王五", level: 18, class: "基地守护者", todayTasks: 6, completed: 4, creditScore: 72, status: "警告", anomalies: 2 },
+                { name: "赵六", level: 10, class: "召唤师", todayTasks: 3, completed: 2, creditScore: 90, status: "正常", anomalies: 0 },
+            ],
+            pendingReviews: [
+                { id: 1, staff: "王五", task: "训练指导", submitTime: "2026-05-12 14:30", type: "自申报", creditScore: 72, risk: "高" },
+                { id: 2, staff: "李四", task: "召唤行动", submitTime: "2026-05-12 13:15", type: "自申报", creditScore: 88, risk: "低" },
+                { id: 3, staff: "王五", task: "基地启动仪式", submitTime: "2026-05-12 12:00", type: "自申报", creditScore: 72, risk: "中" },
+                { id: 4, staff: "张三", task: "体检仪式", submitTime: "2026-05-12 11:45", type: "自动判定", creditScore: 95, risk: "低" },
+                { id: 5, staff: "赵六", task: "新手村引导", submitTime: "2026-05-12 10:30", type: "自申报", creditScore: 90, risk: "低" },
+            ],
+            anomalies: [
+                { staff: "王五", type: "完成速度异常", desc: "任务完成时间过短（5分钟完成需30分钟任务）", time: "2026-05-12 14:30", severity: "高" },
+                { staff: "王五", type: "时间异常", desc: "非工作时间提交任务（凌晨2点）", time: "2026-05-12 02:15", severity: "中" },
+            ],
+            randomInspections: [
+                { id: 1, staff: "李四", task: "召唤行动", inspectionDate: "2026-05-12", result: "通过", score: 95 },
+                { id: 2, staff: "张三", task: "基地启动仪式", inspectionDate: "2026-05-11", result: "通过", score: 100 },
+                { id: 3, staff: "王五", task: "训练指导", inspectionDate: "2026-05-11", result: "未通过", score: 60, reason: "会员反馈未上课" },
+            ]
+        };
+        
+        let selectedTemplate = null;
+        
+        // ============================================
+        // 页面路由系统
+        // ============================================
+        let currentPage = 'home';
+        const pageStack = ['home'];
+        
+        function navigateTo(pageName) {
+            const currentPageEl = document.getElementById(`page-${currentPage}`);
+            const newPageEl = document.getElementById(`page-${pageName}`);
+            
+            if (!newPageEl || pageName === currentPage) return;
+            
+            // 移除当前页面的active类
+            if (currentPageEl) {
+                currentPageEl.classList.remove('active');
+                currentPageEl.classList.add('exit-left');
+            }
+            
+            // 显示新页面
+            setTimeout(() => {
+                newPageEl.classList.remove('exit-left');
+                newPageEl.classList.add('active');
+                currentPage = pageName;
+                
+                // 更新底部导航状态
+                updateBottomNav(pageName);
+                
+                // 渲染页面内容
+                renderPageContent(pageName);
+            }, 50);
+        }
+        
+        function updateBottomNav(activePage) {
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.classList.remove('active');
+            });
+        }
+        
+        function renderPageContent(pageName) {
+            switch(pageName) {
+                case 'home':
+                    renderTaskList();
+                    break;
+                case 'ai':
+                    renderTemplates();
+                    break;
+                case 'achievements':
+                    renderAchievements();
+                    break;
+                case 'team':
+                    renderTeam();
+                    break;
+                case 'member-management':
+                    renderMemberList();
+                    break;
+                case 'member-detail':
+                    renderMemberDetail();
+                    break;
+                case 'admin-supervision':
+                    renderAdminSupervision();
+                    break;
+            }
+        }
+        
+        // ============================================
+        // 渲染函数
+        // ============================================
+        function renderTaskList() {
+            const taskList = document.getElementById('taskListHome');
+            if (!taskList) return;
+            
+            taskList.innerHTML = '';
+            
+            tasksData.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.className = `task-item ${task.status === 'completed' ? 'completed' : ''}`;
+                taskItem.onclick = () => {
+                    navigateTo('task-detail');
+                    renderTaskDetail(task);
+                };
+                
+                let statusClass = '';
+                let statusIcon = '';
+                if (task.status === 'completed') {
+                    statusClass = 'completed';
+                    statusIcon = '✓';
+                } else if (task.status === 'in-progress') {
+                    statusClass = 'in-progress';
+                    statusIcon = '...';
+                } else {
+                    statusClass = 'not-started';
+                    statusIcon = '';
+                }
+                
+                taskItem.innerHTML = `
+                    <div style="font-size: 32px; margin-right: var(--space-base);">${task.icon}</div>
+                    <div class="task-info">
+                        <h3>${task.name}</h3>
+                        <p>${task.desc}</p>
+                        <div class="task-meta">
+                            <span class="task-xp">+${task.xp} XP</span>
+                            <span class="task-coins">+${task.coins} 币</span>
+                        </div>
+                    </div>
+                    <div class="task-status ${statusClass}">${statusIcon}</div>
+                `;
+                
+                taskList.appendChild(taskItem);
+            });
+        }
+        
+        function renderTaskDetail(task) {
+            if (!task) return;
+            
+            // 更新任务图标
+            const iconEl = document.getElementById('taskDetailIcon');
+            if (iconEl) iconEl.textContent = task.icon;
+            
+            // 更新任务标题
+            const titleEl = document.getElementById('taskDetailTitle');
+            if (titleEl) titleEl.textContent = task.name;
+            
+            // 更新难度星级
+            const difficultyEl = document.getElementById('taskDetailDifficulty');
+            if (difficultyEl) {
+                let starsHTML = '';
+                for (let i = 0; i < 3; i++) {
+                    if (i < task.difficulty) {
+                        starsHTML += '<span class="star filled">⭐</span>';
+                    } else {
+                        starsHTML += '<span class="star empty">⭐</span>';
+                    }
+                }
+                difficultyEl.innerHTML = starsHTML;
+            }
+            
+            // 更新任务描述
+            const descEl = document.getElementById('taskDetailDesc');
+            if (descEl) descEl.textContent = task.desc;
+            
+            // 更新任务信息标签
+            const tagsEl = document.getElementById('taskInfoTags');
+            if (tagsEl) {
+                let statusText = '未开始';
+                let statusColor = 'var(--text-hint)';
+                if (task.status === 'completed') {
+                    statusText = '已完成';
+                    statusColor = 'var(--success)';
+                } else if (task.status === 'in-progress') {
+                    statusText = '进行中';
+                    statusColor = 'var(--warning)';
+                }
+                
+                tagsEl.innerHTML = `
+                    <span style="background: var(--bg-primary); padding: 4px 12px; border-radius: 12px; font-size: var(--text-xs); color: var(--text-secondary);">⏱️ ${task.estimatedTime || '15分钟'}</span>
+                    <span style="background: var(--bg-primary); padding: 4px 12px; border-radius: 12px; font-size: var(--text-xs); color: ${statusColor};">${statusText}</span>
+                    <span style="background: var(--bg-primary); padding: 4px 12px; border-radius: 12px; font-size: var(--text-xs); color: var(--text-secondary);">📊 难度 ${task.difficulty}/3</span>
+                `;
+            }
+            
+            // 更新任务步骤
+            const stepsEl = document.getElementById('taskSteps');
+            if (stepsEl && task.steps) {
+                let stepsHTML = '<h3 class="section-title">📋 任务步骤</h3>';
+                task.steps.forEach((step, index) => {
+                    stepsHTML += `
+                        <div style="display: flex; gap: var(--space-sm); margin-bottom: var(--space-sm); padding: var(--space-sm); background: var(--bg-primary); border-radius: var(--radius-sm);">
+                            <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--primary-gradient); color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;">${index + 1}</div>
+                            <div style="font-size: var(--text-sm); color: var(--text-primary); line-height: 1.6;">${step}</div>
+                        </div>
+                    `;
+                });
+                stepsEl.innerHTML = stepsHTML;
+            }
+            
+            // 更新技巧提示
+            const tipsEl = document.getElementById('taskTips');
+            if (tipsEl && task.tips) {
+                tipsEl.innerHTML = `
+                    <h3 class="section-title">💡 技巧提示</h3>
+                    <div style="background: var(--warning-light); border-left: 3px solid var(--warning); padding: var(--space-base); border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--text-primary); line-height: 1.6;">
+                        ${task.tips}
+                    </div>
+                `;
+            }
+            
+            // 更新所需准备
+            const reqEl = document.getElementById('taskRequirements');
+            if (reqEl && task.requirements) {
+                reqEl.innerHTML = `
+                    <h3 class="section-title">📦 所需准备</h3>
+                    <div style="background: var(--info-light); border-radius: var(--radius-sm); padding: var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary);">
+                        ${task.requirements}
+                    </div>
+                `;
+            }
+            
+            // 更新任务奖励
+            const xpEl = document.getElementById('taskRewardXp');
+            if (xpEl) xpEl.textContent = `+${task.xp} XP`;
+            
+            const coinsEl = document.getElementById('taskRewardCoins');
+            if (coinsEl) coinsEl.textContent = `+${task.coins} 币`;
+            
+            // 更新开始任务按钮
+            const startBtn = document.getElementById('startTaskBtn');
+            if (startBtn) {
+                if (task.status === 'completed') {
+                    startBtn.textContent = '✅ 已完成';
+                    startBtn.disabled = true;
+                    startBtn.style.opacity = '0.5';
+                } else if (task.status === 'in-progress') {
+                    startBtn.textContent = '⏸️ 继续任务';
+                    startBtn.disabled = false;
+                    startBtn.style.opacity = '1';
+                } else {
+                    startBtn.textContent = '🚀 开始任务';
+                    startBtn.disabled = false;
+                    startBtn.style.opacity = '1';
+                }
+            }
+        }
+        
+        function renderAchievements() {
+            const achievementsGrid = document.getElementById('achievementsGrid');
+            if (!achievementsGrid) return;
+            
+            achievementsGrid.innerHTML = '';
+            
+            achievementsData.forEach(achievement => {
+                const achievementItem = document.createElement('div');
+                achievementItem.className = 'achievement-item';
+                
+                achievementItem.innerHTML = `
+                    <div class="achievement-badge ${achievement.unlocked ? 'unlocked' : 'locked'}">${achievement.icon}</div>
+                    <div class="achievement-name">${achievement.name}</div>
+                `;
+                
+                achievementsGrid.appendChild(achievementItem);
+            });
+        }
+        
+        function renderTeam() {
+            const teamList = document.getElementById('teamList');
+            if (!teamList) return;
+            
+            teamList.innerHTML = '';
+            
+            teamData.forEach(member => {
+                const memberItem = document.createElement('div');
+                memberItem.style.cssText = 'background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-base); margin-bottom: var(--space-base); display: flex; align-items: center; gap: var(--space-base);';
+                
+                memberItem.innerHTML = `
+                    <div style="width: 50px; height: 50px; border-radius: var(--radius-full); background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; font-weight: var(--font-bold); flex-shrink: 0;">${member.name[0]}</div>
+                    <div style="flex: 1;">
+                        <div style="font-weight: var(--font-medium); margin-bottom: 2px;">${member.name}</div>
+                        <div style="font-size: var(--text-xs); color: var(--text-secondary);">Lv.${member.level} ${member.class}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: var(--text-sm); font-weight: var(--font-bold); font-family: var(--font-mono); color: var(--warning);">${member.xp} XP</div>
+                        <div style="font-size: var(--text-xs); color: ${member.online ? 'var(--success)' : 'var(--text-hint)'};">${member.online ? '🟢 在线' : '⚪ 离线'}</div>
+                    </div>
+                `;
+                
+                teamList.appendChild(memberItem);
+            });
+        }
+        
+        function renderMemberList() {
+            const memberList = document.getElementById('memberList');
+            const memberCount = document.getElementById('memberCount');
+            if (!memberList) return;
+            
+            memberList.innerHTML = '';
+            if (memberCount) memberCount.textContent = membersData.length;
+            
+            membersData.forEach(member => {
+                const memberItem = document.createElement('div');
+                memberItem.style.cssText = 'background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-base); margin-bottom: var(--space-base); cursor: pointer;';
+                memberItem.onclick = () => viewMemberDetail(member.id);
+                
+                let statusColor = 'var(--success)';
+                let statusText = '正常';
+                if (member.status === 'expiring') {
+                    statusColor = 'var(--warning)';
+                    statusText = '即将到期';
+                } else if (member.status === 'expired') {
+                    statusColor = 'var(--danger)';
+                    statusText = '已过期';
+                }
+                
+                memberItem.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+                        <div style="display: flex; align-items: center; gap: var(--space-base);">
+                            <div style="width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; font-size: 16px; color: white; font-weight: var(--font-bold);">${member.name[0]}</div>
+                            <div>
+                                <div style="font-weight: var(--font-medium);">${member.name}</div>
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">${member.phone}</div>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: var(--text-xs); color: ${statusColor}; font-weight: var(--font-bold);">${statusText}</div>
+                            <div style="font-size: var(--text-xs); color: var(--text-secondary);">Lv.${member.level}</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--text-secondary); padding-top: var(--space-sm); border-top: 0.5px solid var(--border);">
+                        <span>到期日期：${member.expiryDate}</span>
+                        <span style="color: ${member.remainingDays < 10 ? 'var(--danger)' : 'var(--text-secondary)'};">剩余 ${member.remainingDays > 0 ? member.remainingDays + ' 天' : '已过期'}</span>
+                    </div>
+                `;
+                
+                memberList.appendChild(memberItem);
+            });
+        }
+        
+        let currentMemberId = null;
+        
+        function viewMemberDetail(memberId) {
+            currentMemberId = memberId;
+            navigateTo('member-detail');
+            renderMemberDetail();
+        }
+        
+        function renderMemberDetail() {
+            const detailContent = document.getElementById('memberDetailContent');
+            if (!detailContent || !currentMemberId) return;
+            
+            const member = membersData.find(m => m.id === currentMemberId);
+            if (!member) return;
+            
+            let statusColor = 'var(--success)';
+            let statusText = '正常';
+            if (member.status === 'expiring') {
+                statusColor = 'var(--warning)';
+                statusText = '即将到期';
+            } else if (member.status === 'expired') {
+                statusColor = 'var(--danger)';
+                statusText = '已过期';
+            }
+            
+            let serviceRecordsHTML = '';
+            if (member.serviceRecords && member.serviceRecords.length > 0) {
+                member.serviceRecords.forEach(record => {
+                    serviceRecordsHTML += `
+                        <div style="background: var(--bg-primary); border-radius: var(--radius-sm); padding: var(--space-sm); margin-bottom: var(--space-sm);">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                <span style="font-weight: var(--font-medium); font-size: var(--text-sm);">${record.type}</span>
+                                <span style="font-size: var(--text-xs); color: var(--text-secondary);">${record.date}</span>
+                            </div>
+                            <div style="font-size: var(--text-sm); color: var(--text-secondary);">${record.description}</div>
+                            <div style="font-size: var(--text-xs); color: var(--text-hint); margin-top: 4px;">时长：${record.duration}分钟 | 教练：${record.coach}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                serviceRecordsHTML = '<div style="text-align: center; color: var(--text-hint); padding: var(--space-lg); font-size: var(--text-sm);">暂无服务记录</div>';
+            }
+            
+            let trainingPlansHTML = '';
+            if (member.trainingPlans && member.trainingPlans.length > 0) {
+                member.trainingPlans.forEach(plan => {
+                    trainingPlansHTML += `
+                        <div style="background: var(--bg-primary); border-radius: var(--radius-sm); padding: var(--space-sm); margin-bottom: var(--space-sm);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="font-weight: var(--font-medium); font-size: var(--text-sm);">${plan.name}</span>
+                                <span style="font-size: var(--text-xs); color: var(--info);">${plan.status}</span>
+                            </div>
+                            <div style="font-size: var(--text-xs); color: var(--text-secondary); margin-bottom: 8px;">开始日期：${plan.startDate}</div>
+                            <div style="background: var(--border); height: 6px; border-radius: 3px; overflow: hidden;">
+                                <div style="background: var(--primary-gradient); height: 100%; width: ${plan.progress}%;"></div>
+                            </div>
+                            <div style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: 4px; text-align: right;">${plan.progress}%</div>
+                        </div>
+                    `;
+                });
+            } else {
+                trainingPlansHTML = '<div style="text-align: center; color: var(--text-hint); padding: var(--space-lg); font-size: var(--text-sm);">暂无训练计划</div>';
+            }
+            
+            detailContent.innerHTML = `
+                <div style="padding: var(--space-base); border-bottom: 0.5px solid var(--border);">
+                    <div style="display: flex; align-items: center; gap: var(--space-base); margin-bottom: var(--space-base);">
+                        <div style="width: 60px; height: 60px; border-radius: var(--radius-full); background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; font-weight: var(--font-bold); flex-shrink: 0;">${member.name[0]}</div>
+                        <div style="flex: 1;">
+                            <div style="font-size: var(--text-lg); font-weight: var(--font-bold);">${member.name}</div>
+                            <div style="font-size: var(--text-sm); color: var(--text-secondary);">${member.phone}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: var(--text-sm); color: ${statusColor}; font-weight: var(--font-bold);">${statusText}</div>
+                            <div style="font-size: var(--text-xs); color: var(--text-secondary);">Lv.${member.level}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm);">
+                        <div style="background: var(--bg-primary); border-radius: var(--radius-sm); padding: var(--space-sm); text-align: center;">
+                            <div style="font-size: var(--text-xs); color: var(--text-secondary);">加入日期</div>
+                            <div style="font-size: var(--text-sm); font-weight: var(--font-medium); margin-top: 4px;">${member.joinDate}</div>
+                        </div>
+                        <div style="background: var(--bg-primary); border-radius: var(--radius-sm); padding: var(--space-sm); text-align: center;">
+                            <div style="font-size: var(--text-xs); color: var(--text-secondary);">到期日期</div>
+                            <div style="font-size: var(--text-sm); font-weight: var(--font-medium); margin-top: 4px; color: ${member.remainingDays < 10 ? 'var(--danger)' : 'inherit'};">${member.expiryDate}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="padding: var(--space-base);">
+                    <h3 style="font-size: var(--text-base); font-weight: var(--font-bold); margin-bottom: var(--space-base);">📝 备注</h3>
+                    <div style="background: var(--bg-primary); border-radius: var(--radius-sm); padding: var(--space-base); font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.6;">
+                        ${member.notes || '暂无备注'}
+                    </div>
+                </div>
+                
+                <div style="padding: 0 var(--space-base) var(--space-base);">
+                    <h3 style="font-size: var(--text-base); font-weight: var(--font-bold); margin-bottom: var(--space-base);">📊 服务记录</h3>
+                    ${serviceRecordsHTML}
+                </div>
+                
+                <div style="padding: 0 var(--space-base) var(--space-base);">
+                    <h3 style="font-size: var(--text-base); font-weight: var(--font-bold); margin-bottom: var(--space-base);">💪 训练计划</h3>
+                    ${trainingPlansHTML}
+                </div>
+            `;
+        }
+        
+        function renderAdminSupervision() {
+            const content = document.getElementById('adminSupervisionContent');
+            if (!content) return;
+            
+            const data = supervisionData;
+            
+            // 今日统计
+            let statsHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-base);">
+                    <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-base); text-align: center;">
+                        <div style="font-size: var(--text-xs); color: var(--text-secondary);">今日任务</div>
+                        <div style="font-size: 24px; font-weight: var(--font-bold); color: var(--primary-start);">${data.todayStats.totalTasks}</div>
+                    </div>
+                    <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-base); text-align: center;">
+                        <div style="font-size: var(--text-xs); color: var(--text-secondary);">已完成</div>
+                        <div style="font-size: 24px; font-weight: var(--font-bold); color: var(--success);">${data.todayStats.completedTasks}</div>
+                    </div>
+                    <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-base); text-align: center;">
+                        <div style="font-size: var(--text-xs); color: var(--text-secondary);">待审核</div>
+                        <div style="font-size: 24px; font-weight: var(--font-bold); color: var(--warning);">${data.todayStats.pendingReview}</div>
+                    </div>
+                    <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-base); text-align: center;">
+                        <div style="font-size: var(--text-xs); color: var(--text-secondary);">异常</div>
+                        <div style="font-size: 24px; font-weight: var(--font-bold); color: var(--danger);">${data.todayStats.anomalies}</div>
+                    </div>
+                </div>
+                
+                <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-base); margin-bottom: var(--space-base);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+                        <span style="font-size: var(--text-sm); color: var(--text-secondary);">完成率</span>
+                        <span style="font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--success);">${data.todayStats.completionRate}%</span>
+                    </div>
+                    <div style="background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
+                        <div style="background: var(--primary-gradient); height: 100%; width: ${data.todayStats.completionRate}%;"></div>
+                    </div>
+                </div>
+            `;
+            
+            // 员工监控
+            let staffHTML = '<h3 style="font-size: var(--text-base); font-weight: var(--font-bold); margin-bottom: var(--space-base);">👥 员工监控</h3>';
+            data.staffMonitor.forEach(staff => {
+                let statusColor = 'var(--success)';
+                if (staff.status === '警告') statusColor = 'var(--warning)';
+                if (staff.status === '危险') statusColor = 'var(--danger)';
+                
+                staffHTML += `
+                    <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-base); margin-bottom: var(--space-sm);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+                            <div style="display: flex; align-items: center; gap: var(--space-sm);">
+                                <div style="width: 36px; height: 36px; border-radius: var(--radius-full); background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; font-size: 14px; color: white; font-weight: var(--font-bold);">${staff.name[0]}</div>
+                                <div>
+                                    <div style="font-size: var(--text-sm); font-weight: var(--font-medium);">${staff.name}</div>
+                                    <div style="font-size: var(--text-xs); color: var(--text-secondary);">Lv.${staff.level} ${staff.class}</div>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: var(--text-xs); color: ${statusColor}; font-weight: var(--font-bold);">${staff.status}</div>
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">信用分：${staff.creditScore}</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--text-secondary);">
+                            <span>今日任务：${staff.completed}/${staff.todayTasks}</span>
+                            <span style="color: ${staff.anomalies > 0 ? 'var(--danger)' : 'var(--text-secondary)'};">异常：${staff.anomalies}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // 待审核任务
+            let reviewsHTML = '<h3 style="font-size: var(--text-base); font-weight: var(--font-bold); margin-bottom: var(--space-base); margin-top: var(--space-base);">⏳ 待审核任务</h3>';
+            data.pendingReviews.forEach(review => {
+                let riskColor = 'var(--success)';
+                if (review.risk === '中') riskColor = 'var(--warning)';
+                if (review.risk === '高') riskColor = 'var(--danger)';
+                
+                reviewsHTML += `
+                    <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: var(--space-base); margin-bottom: var(--space-sm);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+                            <div>
+                                <div style="font-size: var(--text-sm); font-weight: var(--font-medium);">${review.staff} - ${review.task}</div>
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">${review.submitTime}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">${review.type}</div>
+                                <div style="font-size: var(--text-xs); color: ${riskColor}; font-weight: var(--font-bold);">风险：${review.risk}</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: var(--space-sm);">
+                            <button style="flex: 1; padding: var(--space-sm); background: var(--success); color: white; border: none; border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer;">✓ 通过</button>
+                            <button style="flex: 1; padding: var(--space-sm); background: var(--danger); color: white; border: none; border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer;">✗ 拒绝</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // 异常预警
+            let anomaliesHTML = '<h3 style="font-size: var(--text-base); font-weight: var(--font-bold); margin-bottom: var(--space-base); margin-top: var(--space-base);">⚠️ 异常预警</h3>';
+            if (data.anomalies.length > 0) {
+                data.anomalies.forEach(anomaly => {
+                    let severityColor = 'var(--warning)';
+                    if (anomaly.severity === '高') severityColor = 'var(--danger)';
+                    
+                    anomaliesHTML += `
+                        <div style="background: var(--danger-light); border-left: 3px solid ${severityColor}; border-radius: var(--radius-sm); padding: var(--space-base); margin-bottom: var(--space-sm);">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                <span style="font-size: var(--text-sm); font-weight: var(--font-medium);">${anomaly.staff}</span>
+                                <span style="font-size: var(--text-xs); color: ${severityColor};">${anomaly.severity}风险</span>
+                            </div>
+                            <div style="font-size: var(--text-sm); color: var(--text-secondary);">${anomaly.desc}</div>
+                            <div style="font-size: var(--text-xs); color: var(--text-hint); margin-top: 4px;">${anomaly.time}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                anomaliesHTML += '<div style="text-align: center; color: var(--text-hint); padding: var(--space-lg); font-size: var(--text-sm);">暂无异常</div>';
+            }
+            
+            content.innerHTML = statsHTML + staffHTML + reviewsHTML + anomaliesHTML;
+        }
+        
+        // ============================================
+        // 交互函数
+        // ============================================
+        function startTask() {
+            navigateTo('task-in-progress');
+            startTimer();
+        }
+        
+        let timerInterval;
+        let timerSeconds = 0;
+        
+        function startTimer() {
+            timerSeconds = 0;
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+        
+        function updateTimerDisplay() {
+            const timerEl = document.getElementById('timer');
+            if (!timerEl) return;
+            
+            const minutes = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+            const seconds = (timerSeconds % 60).toString().padStart(2, '0');
+            timerEl.textContent = `${minutes}:${seconds}`;
+        }
+        
+        function completeTask() {
+            clearInterval(timerInterval);
+            showCelebration();
+        }
+        
+        function showCelebration() {
+            // 创建庆祝遮罩
+            const overlay = document.createElement('div');
+            overlay.className = 'celebration-overlay';
+            overlay.id = 'celebrationOverlay';
+            
+            overlay.innerHTML = `
+                <div class="celebration-content">
+                    <div class="celebration-icon">🎉</div>
+                    <h2 class="celebration-title">任务完成！</h2>
+                    
+                    <div class="rewards-container">
+                        <div class="reward-item-celebration">
+                            <div class="reward-box">
+                                <div class="reward-value-large reward-xp">+30</div>
+                                <div class="reward-label">经验值</div>
+                            </div>
+                            <div class="reward-box">
+                                <div class="reward-value-large reward-coins">+20</div>
+                                <div class="reward-label">能量币</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="celebration-message">太棒了！已成功召唤1位冒险者！</p>
+                    
+                    <button class="btn btn-success btn-block btn-lg btn-claim" onclick="claimReward()">🎁 领取奖励</button>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            
+            // 播放Lottie动画
+            playLottieAnimation();
+        }
+        
+        function playLottieAnimation() {
+            const container = document.getElementById('lottie-container');
+            if (!container || typeof lottie === 'undefined') return;
+            
+            container.innerHTML = '';
+            
+            // 使用免费的confetti动画
+            lottie.loadAnimation({
+                container: container,
+                renderer: 'svg',
+                loop: false,
+                autoplay: true,
+                path: 'https://assets5.lottiefiles.com/packages/lf20_p8bfn5to.json' // Confetti动画
+            });
+            
+            // 3秒后自动移除
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 3000);
+        }
+        
+        function claimReward() {
+            const overlay = document.getElementById('celebrationOverlay');
+            if (overlay) {
+                overlay.style.opacity = '0';
+                setTimeout(() => {
+                    overlay.remove();
+                    navigateTo('home');
+                }, 300);
+            }
+        }
+        
+        // ============================================
+        // AI辅助功能
+        // ============================================
+        function switchAITab(tabName) {
+            // 更新标签样式
+            document.querySelectorAll('.ai-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 切换显示内容
+            document.querySelectorAll('.ai-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(`ai${tabName === 'plan' ? 'Plan' : 'Analysis'}Section`).classList.add('active');
+        }
+        
+        function renderTemplates() {
+            const templateGrid = document.getElementById('templateGrid');
+            if (!templateGrid) return;
+            
+            templateGrid.innerHTML = '';
+            
+            templateData.forEach(template => {
+                const templateItem = document.createElement('div');
+                templateItem.className = 'template-item';
+                templateItem.onclick = () => selectTemplate(template, templateItem);
+                
+                templateItem.innerHTML = `
+                    <div class="template-icon">${template.icon}</div>
+                    <div class="template-name">${template.name}</div>
+                `;
+                
+                templateGrid.appendChild(templateItem);
+            });
+        }
+        
+        function selectTemplate(template, element) {
+            // 移除其他选中状态
+            document.querySelectorAll('.template-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // 选中当前模板
+            element.classList.add('selected');
+            selectedTemplate = template;
+        }
+        
+        function generateTrainingPlan() {
+            if (!selectedTemplate) {
+                alert('请先选择训练模板！');
+                return;
+            }
+            
+            const memberName = document.getElementById('memberName').value || '未命名会员';
+            const memberAge = document.getElementById('memberAge').value || '未填写';
+            const memberLevel = document.getElementById('memberLevel').value;
+            const memberGoal = document.getElementById('memberGoal').value;
+            const trainingDays = document.getElementById('trainingDays').value;
+            const specialNeeds = document.getElementById('specialNeeds').value;
+            
+            // 模拟AI生成训练计划
+            const planContent = generatePlanContent(selectedTemplate, memberName, memberAge, memberLevel, memberGoal, trainingDays, specialNeeds);
+            
+            // 显示结果
+            document.getElementById('planContent').innerHTML = planContent;
+            document.getElementById('planResult').style.display = 'block';
+            
+            // 滚动到结果区域
+            setTimeout(() => {
+                document.getElementById('planResult').scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+        
+        function generatePlanContent(template, name, age, level, goal, days, specialNeeds) {
+            const levelText = { beginner: '初级', intermediate: '中级', advanced: '高级' };
+            const goalText = { 'weight-loss': '减脂', 'muscle-gain': '增肌', 'body-shaping': '塑形', 'rehabilitation': '康复', 'strength': '力量提升' };
+            
+            let plan = `<h3 style="color: var(--primary-start); margin-bottom: var(--space-base);">${name}的训练计划</h3>`;
+            plan += `<p style="margin-bottom: var(--space-base);"><strong>模板类型：</strong>${template.name}</p>`;
+            plan += `<p style="margin-bottom: var(--space-base);"><strong>会员信息：</strong>${age}岁 | ${levelText[level]} | 目标：${goalText[goal]}</p>`;
+            plan += `<p style="margin-bottom: var(--space-base);"><strong>训练频率：</strong>${days}天/周</p>`;
+            
+            if (specialNeeds) {
+                plan += `<p style="margin-bottom: var(--space-base);"><strong>特殊需求：</strong>${specialNeeds}</p>`;
+            }
+            
+            plan += `<hr style="margin: var(--space-base) 0; border: none; border-top: 1px solid var(--border);">`;
+            plan += `<h4 style="margin-bottom: var(--space-base);">📋 训练安排</h4>`;
+            
+            // 根据模板类型生成具体训练内容
+            if (template.type === 'weight-loss') {
+                plan += generateWeightLossPlan(days);
+            } else if (template.type === 'muscle-gain') {
+                plan += generateMuscleGainPlan(days);
+            } else if (template.type === 'body-shaping') {
+                plan += generateBodyShapingPlan(days);
+            } else {
+                plan += generateGeneralPlan(days, template.type);
+            }
+            
+            plan += `<hr style="margin: var(--space-base) 0; border: none; border-top: 1px solid var(--border);">`;
+            plan += `<h4 style="margin-bottom: var(--space-base);">📝 注意事项</h4>`;
+            plan += `<ul style="padding-left: 20px; line-height: 1.8;">`;
+            plan += `<li>每次训练前进行5-10分钟热身</li>`;
+            plan += `<li>注意动作标准性，避免受伤</li>`;
+            plan += `<li>训练后及时补充水分和蛋白质</li>`;
+            plan += `<li>保证充足睡眠，促进肌肉恢复</li>`;
+            if (specialNeeds) {
+                plan += `<li><strong>特殊注意：</strong>${specialNeeds}</li>`;
+            }
+            plan += `</ul>`;
+            
+            return plan;
+        }
+        
+        function generateWeightLossPlan(days) {
+            let plan = '';
+            for (let i = 1; i <= days; i++) {
+                plan += `<p><strong>第${i}天：</strong>`;
+                if (i % 3 === 1) {
+                    plan += '有氧训练（跑步机30分钟 + 动感单车20分钟）+ 核心训练';
+                } else if (i % 3 === 2) {
+                    plan += '力量训练（上肢）+ HIIT（15分钟）';
+                } else {
+                    plan += '有氧训练（椭圆机40分钟）+ 拉伸放松';
+                }
+                plan += `</p>`;
+            }
+            return plan;
+        }
+        
+        function generateMuscleGainPlan(days) {
+            let plan = '';
+            const exercises = ['胸部+三头肌', '背部+二头肌', '腿部+肩部', '休息+有氧', '全身综合', '薄弱部位强化', '休息'];
+            for (let i = 1; i <= days; i++) {
+                plan += `<p><strong>第${i}天：</strong>${exercises[i-1] || '休息'}</p>`;
+            }
+            return plan;
+        }
+        
+        function generateBodyShapingPlan(days) {
+            let plan = '';
+            for (let i = 1; i <= days; i++) {
+                plan += `<p><strong>第${i}天：</strong>`;
+                if (i % 2 === 1) {
+                    plan += '塑形训练（针对腹部、臀部、大腿）+ 有氧（20分钟）';
+                } else {
+                    plan += '力量训练（轻重量、多次数）+ 拉伸';
+                }
+                plan += `</p>`;
+            }
+            return plan;
+        }
+        
+        function generateGeneralPlan(days, type) {
+            let plan = '';
+            for (let i = 1; i <= days; i++) {
+                plan += `<p><strong>第${i}天：</strong>${type}训练 - 第${i}次课程</p>`;
+            }
+            return plan;
+        }
+        
+        function handleAudioUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // 模拟上传和分析
+            alert(`📁 已上传文件：${file.name}\n\n正在分析录音...`);
+            
+            // 模拟分析延迟
+            setTimeout(() => {
+                displayAnalysisResult();
+            }, 1500);
+        }
+        
+        let isRecording = false;
+        let recordingTimer = null;
+        let recordingSeconds = 0;
+        
+        function toggleRecording() {
+            const recordBtn = document.getElementById('recordBtn');
+            const statusDiv = document.getElementById('recordingStatus');
+            
+            if (!isRecording) {
+                // 开始录音
+                isRecording = true;
+                recordBtn.textContent = '⏹️ 停止录音';
+                recordBtn.className = 'btn btn-danger btn-lg';
+                statusDiv.innerHTML = '🔴 正在录音... <span id="recordingTime">00:00</span>';
+                
+                recordingSeconds = 0;
+                recordingTimer = setInterval(() => {
+                    recordingSeconds++;
+                    const minutes = Math.floor(recordingSeconds / 60).toString().padStart(2, '0');
+                    const seconds = (recordingSeconds % 60).toString().padStart(2, '0');
+                    const timeEl = document.getElementById('recordingTime');
+                    if (timeEl) timeEl.textContent = `${minutes}:${seconds}`;
+                }, 1000);
+            } else {
+                // 停止录音
+                isRecording = false;
+                clearInterval(recordingTimer);
+                recordBtn.textContent = '🎤 开始录音';
+                recordBtn.className = 'btn btn-primary btn-lg';
+                statusDiv.innerHTML = `✅ 录音完成（${recordingSeconds}秒）<br>正在分析...`;
+                
+                // 模拟分析延迟
+                setTimeout(() => {
+                    displayAnalysisResult();
+                }, 1500);
+            }
+        }
+        
+        function displayAnalysisResult() {
+            // 模拟分析结果
+            const keyPoints = [
+                '客户对减脂有强烈需求',
+                '客户之前在其他健身房办过卡但坚持不下来',
+                '客户担心私教课程太贵',
+                '客户希望有同伴一起锻炼'
+            ];
+            
+            const painPoints = [
+                '之前健身体验不好，缺乏坚持的动力',
+                '价格敏感，认为私教课程性价比不高',
+                '一个人锻炼容易放弃，需要陪伴和监督'
+            ];
+            
+            const talkSuggestions = [
+                '💡 <strong>建立共情：</strong>理解客户之前的挫折，表达理解和支持',
+                '💡 <strong>强调个性化：</strong>介绍我们的训练计划如何根据她的实际情况定制',
+                '💡 <strong>展示成果：</strong>分享类似案例的成功故事和前后对比',
+                '💡 <strong>提供试用：</strong>建议先体验一节试训课，降低决策门槛',
+                '💡 <strong>引入社交元素：</strong>介绍小组课程或找锻炼伙伴的活动'
+            ];
+            
+            const followUpActions = [
+                '✅ 24小时内跟进，发送试训课预约链接',
+                '✅ 准备类似案例的成功故事和 testimonial',
+                '✅ 邀请客户参加下周的小组体验课',
+                '✅ 准备限时优惠方案，创造紧迫感'
+            ];
+            
+            // 更新UI
+            document.getElementById('keyPoints').innerHTML = keyPoints.map(p => `• ${p}`).join('<br>');
+            document.getElementById('painPoints').innerHTML = painPoints.map(p => `• ${p}`).join('<br>');
+            document.getElementById('talkSuggestions').innerHTML = talkSuggestions.join('<br><br>');
+            document.getElementById('followUpActions').innerHTML = followUpActions.map(a => `${a}`).join('<br>');
+            
+            // 设置成交概率（模拟）
+            const score = 72;
+            const scoreEl = document.getElementById('successScore');
+            scoreEl.style.width = `${score}%`;
+            scoreEl.className = 'score-fill ' + (score >= 70 ? 'high' : score >= 40 ? 'medium' : 'low');
+            document.getElementById('scoreText').textContent = `${score}%`;
+            document.getElementById('scoreText').style.color = score >= 70 ? 'var(--success)' : score >= 40 ? 'var(--warning)' : 'var(--danger)';
+            
+            // 显示结果区域
+            document.getElementById('analysisResult').style.display = 'block';
+            
+            // 滚动到结果区域
+            setTimeout(() => {
+                document.getElementById('analysisResult').scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+    </script>
+</body>
+</html>

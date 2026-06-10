@@ -1,0 +1,332 @@
+import { Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
+import { User } from '../models/index.js';
+import { Role } from '../models/index.js';
+import { Permission } from '../models/index.js';
+import { jwtConfig } from '../config/jwt.js';
+import {
+  successResponse,
+  badRequestResponse,
+  unauthorizedResponse,
+  errorResponse,
+} from '../utils/response.js';
+
+interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+interface ChangePasswordRequest {
+  oldPassword: string;
+  newPassword: string;
+}
+
+interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
+export async function login(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const { username, password } = req.body as LoginRequest;
+
+    // Validate input
+    if (!username || !password) {
+      badRequestResponse(res, 'Username and password are required');
+      return;
+    }
+
+    // Find user by username
+    const user = await User.findOne({
+      where: { username },
+      include: [
+        {
+          model: Role,
+          as: 'role',
+          include: [
+            {
+              model: Permission,
+              as: 'permissions',
+              attributes: ['code'],
+            },
+          ],
+        },
+      ],
+    });
+
+    if (!user) {
+      unauthorizedResponse(res, 'Invalid username or password');
+      return;
+    }
+
+    // Check if account is locked
+    if (user.status === 'locked') {
+      unauthorizedResponse(res, 'Account is locked. Please contact administrator.');
+      return;
+    }
+
+    // Validate password
+    const isPasswordValid = await user.validatePassword(password);
+    if (!isPasswordValid) {
+      unauthorizedResponse(res, 'Invalid username or password');
+      return;
+    }
+
+    // Get user permissions
+    const permissions =
+      (user as any).role?.permissions?.map((p: any) => p.code) || [];
+
+    // Generate JWT token
+    const tokenPayload = {
+      id: user.id,
+      username: user.username,
+      role: (user as any).role?.name || 'unknown',
+      roleId: user.roleId,
+    };
+
+    const token = jwt.sign(tokenPayload, jwtConfig.secret, {
+      expiresIn: jwtConfig.expiresIn,
+    } as any);
+
+    // Generate refresh token (longer expiry)
+    const refreshToken = jwt.sign(
+      { id: user.id, type: 'refresh' },
+      jwtConfig.secret,
+      { expiresIn: '30d' } as any
+    );
+
+    // Update last login time
+    await user.update({ lastLoginAt: new Date() });
+
+    // Return response
+    successResponse(
+      res,
+      'Login successful',
+      {
+        token,
+        refreshToken,
+        expiresIn: jwtConfig.expiresIn,
+        user: {
+          id: user.id,
+          username: user.username,
+          role: (user as any).role?.name,
+          permissions,
+        },
+      },
+      200
+    );
+  } catch (error) {
+    console.error('Login error:', error);
+    errorResponse(res, error);
+  }
+}
+
+export async function logout(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    // In a stateless JWT setup, logout is handled client-side
+    // Server can maintain a blacklist of tokens if needed
+    successResponse(res, 'Logout successful', null, 200);
+  } catch (error) {
+    console.error('Logout error:', error);
+    errorResponse(res, error);
+  }
+}
+
+export async function refreshToken(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const { refreshToken } = req.body as RefreshTokenRequest;
+
+    if (!refreshToken) {
+      badRequestResponse(res, 'Refresh token is required');
+      return;
+    }
+
+    // Verify refresh token
+    const decoded = jwt.verify(refreshToken, jwtConfig.secret) as {
+      id: number;
+      type: string;
+    };
+
+    if (decoded.type !== 'refresh') {
+      unauthorizedResponse(res, 'Invalid refresh token');
+      return;
+    }
+
+    // Find user
+    const user = await User.findByPk(decoded.id, {
+      include: [
+        {
+          model: Role,
+          as: 'role',
+        },
+      ],
+    });
+
+    if (!user || user.status === 'locked') {
+      unauthorizedResponse(res, 'User not found or account locked');
+      return;
+    }
+
+    // Generate new access token
+    const tokenPayload = {
+      id: user.id,
+      username: user.username,
+      role: (user as any).role?.name || 'unknown',
+      roleId: user.roleId,
+    };
+
+    const newToken = jwt.sign(tokenPayload, jwtConfig.secret, {
+      expiresIn: jwtConfig.expiresIn,
+    } as any);
+
+    successResponse(
+      res,
+      'Token refreshed successfully',
+      {
+        token: newToken,
+        expiresIn: jwtConfig.expiresIn,
+      },
+      200
+    );
+  } catch (error) {
+    if (error instanceof jwt.TokenExpiredError) {
+      unauthorizedResponse(res, 'Refresh token has expired');
+    } else {
+      unauthorizedResponse(res, 'Invalid refresh token');
+    }
+  }
+}
+
+export async function changePassword(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const { oldPassword, newPassword } = req.body as ChangePasswordRequest;
+    const userId = (req as any).user?.id;
+
+    if (!userId) {
+      unauthorizedResponse(res, 'Authentication required');
+      return;
+    }
+
+    if (!oldPassword || !newPassword) {
+      badRequestResponse(res, 'Old password and new password are required');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      badRequestResponse(res, 'New password must be at least 6 characters');
+      return;
+    }
+
+    // Find user
+    const user = await User.findByPk(userId);
+
+    if (!user) {
+      unauthorizedResponse(res, 'User not found');
+      return;
+    }
+
+    // Validate old password
+    const isOldPasswordValid = await user.validatePassword(oldPassword);
+    if (!isOldPasswordValid) {
+      badRequestResponse(res, 'Invalid old password');
+      return;
+    }
+
+    // Update password (will be hashed by model hook)
+    (user as any).password = newPassword;
+    await user.save();
+
+    successResponse(res, 'Password changed successfully', null, 200);
+  } catch (error) {
+    console.error('Change password error:', error);
+    errorResponse(res, error);
+  }
+}
+
+export async function getProfile(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const userId = (req as any).user?.id;
+
+    if (!userId) {
+      unauthorizedResponse(res, 'Authentication required');
+      return;
+    }
+
+    const user = await User.findByPk(userId, {
+      include: [
+        {
+          model: Role,
+          as: 'role',
+          include: [
+            {
+              model: Permission,
+              as: 'permissions',
+              attributes: ['code', 'description'],
+            },
+          ],
+        },
+      ],
+      attributes: { exclude: ['password_hash'] },
+    });
+
+    if (!user) {
+      unauthorizedResponse(res, 'User not found');
+      return;
+    }
+
+    successResponse(res, 'Profile retrieved successfully', user, 200);
+  } catch (error) {
+    console.error('Get profile error:', error);
+    errorResponse(res, error);
+  }
+}
+
+export async function updateProfile(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const userId = (req as any).user?.id;
+    const { email, phone } = req.body;
+
+    if (!userId) {
+      unauthorizedResponse(res, 'Authentication required');
+      return;
+    }
+
+    // Find user
+    const user = await User.findByPk(userId);
+
+    if (!user) {
+      unauthorizedResponse(res, 'User not found');
+      return;
+    }
+
+    // Update fields
+    const updates: any = {};
+    if (email !== undefined) updates.email = email;
+    if (phone !== undefined) updates.phone = phone;
+
+    await user.update(updates);
+
+    successResponse(res, 'Profile updated successfully', null, 200);
+  } catch (error) {
+    console.error('Update profile error:', error);
+    errorResponse(res, error);
+  }
+}

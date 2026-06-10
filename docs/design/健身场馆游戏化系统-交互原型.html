@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健身勇者联盟 - 交互原型</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .phone-frame {
+            width: 375px;
+            height: 812px;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            margin: 20px auto;
+            overflow: hidden;
+            position: relative;
+            border: 8px solid #333;
+        }
+
+        .status-bar {
+            height: 44px;
+            background: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 14px;
+            color: #333;
+            border-bottom: 0.5px solid #e0e0e0;
+        }
+
+        .user-info {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 500;
+            color: #667eea;
+        }
+
+        .user-details h2 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .user-details p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .xp-bar {
+            background: rgba(255,255,255,0.3);
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .xp-fill {
+            background: #ffd700;
+            height: 100%;
+            width: 85%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .xp-text {
+            font-size: 12px;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+
+        .daily-progress {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 0.5px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .progress-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .progress-bar {
+            width: 150px;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #ffa502, #ff6348);
+            height: 100%;
+            width: 37.5%;
+            border-radius: 4px;
+        }
+
+        .task-list {
+            padding: 20px;
+            overflow-y: auto;
+            height: calc(812px - 300px);
+        }
+
+        .task-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .task-item.completed {
+            background: #f0f9ff;
+            border-color: #28a745;
+        }
+
+        .task-info h3 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .task-info p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .task-status {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .task-status.completed {
+            background: #28a745;
+            color: white;
+        }
+
+        .task-status.in-progress {
+            background: #007aff;
+            color: white;
+            font-size: 11px;
+        }
+
+        .task-status.not-started {
+            background: #e0e0e0;
+            color: #999;
+        }
+
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: white;
+            border-top: 0.5px solid #e0e0e0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .nav-item.active {
+            background: #007aff;
+            color: white;
+        }
+
+        .prototype-controls {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .prototype-controls h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #007aff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #1e7e34;
+        }
+
+        .btn-warning {
+            background: #ffa502;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e69400;
+        }
+
+        .prototype-info {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+
+        .prototype-info h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .prototype-info ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .prototype-info li {
+            padding: 10px 0;
+            border-bottom: 0.5px solid #f0f0f0;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .prototype-info li:before {
+            content: "✓ ";
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .phone-container {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .phone-label {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 健身勇者联盟 - 交互原型演示</h1>
+
+        <div class="prototype-controls">
+            <h2>原型控制面板</h2>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="showMainPage()">📱 主界面</button>
+                <button class="btn btn-primary" onclick="showTaskDetail()">📋 任务详情</button>
+                <button class="btn btn-success" onclick="showTaskComplete()">🎉 任务完成</button>
+                <button class="btn btn-warning" onclick="showProfile()">👤 个人资料</button>
+            </div>
+        </div>
+
+        <div class="phone-container">
+            <div>
+                <div class="phone-frame" id="phoneScreen">
+                    <!-- 状态栏 -->
+                    <div class="status-bar">
+                        <span>9:41</span>
+                        <span>🔋 100%</span>
+                    </div>
+
+                    <!-- 用户信息 -->
+                    <div class="user-info">
+                        <div class="user-profile">
+                            <div class="avatar">张</div>
+                            <div class="user-details">
+                                <h2>张三</h2>
+                                <p>Lv.15 召唤师</p>
+                            </div>
+                        </div>
+                        <div class="xp-bar">
+                            <div class="xp-fill" id="xpFill"></div>
+                        </div>
+                        <div class="xp-text">8500/10000 XP</div>
+                    </div>
+
+                    <!-- 今日进度 -->
+                    <div class="daily-progress">
+                        <div class="progress-info">
+                            <strong>今日任务</strong>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <span id="progressText">3/8</span>
+                        </div>
+                    </div>
+
+                    <!-- 任务列表 -->
+                    <div class="task-list" id="taskList">
+                        <!-- 任务项将通过JS动态生成 -->
+                    </div>
+
+                    <!-- 底部导航 -->
+                    <div class="bottom-nav">
+                        <div class="nav-item active" onclick="showMainPage()">
+                            <span>📋</span>
+                            <span>任务</span>
+                        </div>
+                        <div class="nav-item" onclick="alert('商店页面 - 开发中')">
+                            <span>🛒</span>
+                            <span>商店</span>
+                        </div>
+                        <div class="nav-item" onclick="alert('成就页面 - 开发中')">
+                            <span>🏆</span>
+                            <span>成就</span>
+                        </div>
+                        <div class="nav-item" onclick="showProfile()">
+                            <span>👥</span>
+                            <span>团队</span>
+                        </div>
+                        <div class="nav-item" onclick="showProfile()">
+                            <span>👤</span>
+                            <span>我</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="phone-label">点击上方按钮切换界面</div>
+            </div>
+        </div>
+
+        <div class="prototype-info">
+            <h2>📋 原型功能说明</h2>
+            <ul>
+                <li><strong>主界面</strong>：展示用户信息、今日任务进度、任务列表</li>
+                <li><strong>任务详情</strong>：显示任务描述、完成条件、奖励信息</li>
+                <li><strong>任务完成</strong>：庆祝动画、奖励发放、进度更新</li>
+                <li><strong>个人资料</strong>：等级信息、成就徽章、技能树展示</li>
+                <li><strong>交互功能</strong>：点击任务项查看详情、完成任务、领取奖励</li>
+                <li><strong>响应式设计</strong>：适配手机屏幕，可嵌入微信小程序</li>
+            </ul>
+
+            <h2 style="margin-top: 30px;">🚀 下一步开发计划</h2>
+            <ul>
+                <li><strong>第1周</strong>：完善原型（添加动画、音效、更多页面）</li>
+                <li><strong>第2周</strong>：后端API开发（用户系统、任务系统、奖励系统）</li>
+                <li><strong>第3周</strong>：前端开发（微信小程序或H5）</li>
+                <li><strong>第4周</strong>：测试、调试、优化</li>
+                <li><strong>第5周</strong>：小范围试点、收集反馈</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 任务数据
+        const tasks = [
+            { id: 1, name: "基地启动仪式", desc: "开灯、开空调、设备检查", status: "completed", xp: 10, coins: 5 },
+            { id: 2, name: "召唤行动", desc: "邀约顾客到店 (0/3)", status: "in-progress", xp: 30, coins: 20 },
+            { id: 3, name: "新手村引导", desc: "接待新顾客", status: "not-started", xp: 40, coins: 25 },
+            { id: 4, name: "体检仪式", desc: "顾客身体评估", status: "not-started", xp: 80, coins: 50 },
+            { id: 5, name: "训练指导", desc: "指导顾客训练", status: "not-started", xp: 120, coins: 80 }
+        ];
+
+        // 渲染任务列表
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+            
+            tasks.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.className = `task-item ${task.status === 'completed' ? 'completed' : ''}`;
+                taskItem.onclick = () => showTaskDetail(task);
+                
+                let statusClass = '';
+                let statusIcon = '';
+                if (task.status === 'completed') {
+                    statusClass = 'completed';
+                    statusIcon = '✓';
+                } else if (task.status === 'in-progress') {
+                    statusClass = 'in-progress';
+                    statusIcon = '...';
+                } else {
+                    statusClass = 'not-started';
+                    statusIcon = '';
+                }
+                
+                taskItem.innerHTML = `
+                    <div class="task-info">
+                        <h3>${task.name}</h3>
+                        <p>${task.desc}</p>
+                    </div>
+                    <div class="task-status ${statusClass}">${statusIcon}</div>
+                `;
+                
+                taskList.appendChild(taskItem);
+            });
+        }
+
+        // 显示主页面
+        function showMainPage() {
+            alert('📋 主界面\n\n功能：\n• 查看用户信息（等级、XP进度）\n• 查看今日任务进度\n• 浏览任务列表\n• 点击任务查看详情');
+            renderTasks();
+        }
+
+        // 显示任务详情
+        function showTaskDetail(task) {
+            if (!task) {
+                task = tasks[1]; // 默认显示第二个任务
+            }
+            
+            alert(`📋 任务详情\n\n任务名称：${task.name}\n描述：${task.desc}\n\n完成条件：\n• 选择邀约对象\n• 发送邀约信息\n• 顾客确认到店\n\n奖励：\n• ${task.xp} XP\n• ${task.coins} 币`);
+        }
+
+        // 显示任务完成页面
+        function showTaskComplete() {
+            const phoneScreen = document.getElementById('phoneScreen');
+            phoneScreen.innerHTML = `
+                <div class="status-bar">
+                    <span>9:41</span>
+                    <span>🔋 100%</span>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 100%; padding: 60px 20px; text-align: center; color: white;">
+                    <div style="font-size: 80px; margin-bottom: 20px;">🎉</div>
+                    <h1 style="font-size: 28px; margin-bottom: 30px;">任务完成！</h1>
+                    
+                    <div style="background: rgba(255,255,255,0.2); border-radius: 16px; padding: 30px; margin: 20px 0;">
+                        <div style="display: flex; justify-content: space-around; margin-bottom: 20px;">
+                            <div>
+                                <div style="font-size: 32px; font-weight: bold;">+${tasks[1].xp}</div>
+                                <div style="font-size: 14px; opacity: 0.9;">经验值</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 32px; font-weight: bold;">+${tasks[1].coins}</div>
+                                <div style="font-size: 14px; opacity: 0.9;">能量币</div>
+                            </div>
+                        </div>
+                        <div style="font-size: 16px; margin-bottom: 20px;">太棒了！已成功召唤1位冒险者！</div>
+                        <button style="background: #28a745; color: white; border: none; padding: 15px 60px; border-radius: 25px; font-size: 16px; font-weight: 500; cursor: pointer;" onclick="showMainPage()">领取奖励</button>
+                    </div>
+                    
+                    <div style="background: rgba(255,255,255,0.2); border-radius: 12px; padding: 20px; margin-top: 20px;">
+                        <div style="font-size: 18px; font-weight: 500; margin-bottom: 10px;">今日进度</div>
+                        <div style="font-size: 32px; font-weight: bold;">4/8</div>
+                        <div style="font-size: 14px; margin-top: 10px; opacity: 0.9;">还差4个任务即可领取每日宝箱！</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 显示个人资料页面
+        function showProfile() {
+            const phoneScreen = document.getElementById('phoneScreen');
+            phoneScreen.innerHTML = `
+                <div class="status-bar">
+                    <span>9:41</span>
+                    <span>🔋 100%</span>
+                </div>
+                
+                <div style="padding: 20px; height: 100%; overflow-y: auto;">
+                    <div style="text-align: center; margin-bottom: 30px;">
+                        <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 32px; color: white; font-weight: 500;">张</div>
+                        <h2 style="font-size: 20px; margin-bottom: 5px;">张三</h2>
+                        <p style="color: #666; font-size: 14px;">Lv.15 召唤师</p>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                            <div>
+                                <div style="font-size: 14px; color: #666;">经验值</div>
+                                <div style="font-size: 24px; font-weight: 500; color: #ffa502;">8500/10000</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 14px; color: #666;">能量币</div>
+                                <div style="font-size: 24px; font-weight: 500; color: #007aff;">3500</div>
+                            </div>
+                        </div>
+                        <div style="background: #e0e0e0; height: 8px; border-radius: 4px; overflow: hidden;">
+                            <div style="background: #ffd700; height: 100%; width: 85%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="font-size: 16px; margin-bottom: 15px;">成就徽章</h3>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <div style="width: 50px; height: 50px; border-radius: 50%; background: #ffd700; display: flex; align-items: center; justify-content: center; font-size: 24px;">⭐</div>
+                            <div style="width: 50px; height: 50px; border-radius: 50%; background: #28a745; display: flex; align-items: center; justify-content: center; font-size: 24px;">🏆</div>
+                            <div style="width: 50px; height: 50px; border-radius: 50%; background: #007aff; display: flex; align-items: center; justify-content: center; font-size: 24px;">🎯</div>
+                            <div style="width: 50px; height: 50px; border-radius: 50%; background: #e0e0e0; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #999;">?</div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 style="font-size: 16px; margin-bottom: 15px;">技能树</h3>
+                        <div style="background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 15px; margin-bottom: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 500;">召唤术</div>
+                                    <div style="font-size: 12px; color: #666;">邀约成功率 +10%</div>
+                                </div>
+                                <div style="background: #28a745; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px;">Lv.2</div>
+                            </div>
+                        </div>
+                        <div style="background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 500;">交际术</div>
+                                    <div style="font-size: 12px; color: #666;">顾客满意度 +5%</div>
+                                </div>
+                                <div style="background: #e0e0e0; color: #999; padding: 4px 12px; border-radius: 12px; font-size: 12px;">Lv.1</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bottom-nav">
+                    <div class="nav-item" onclick="showMainPage()">
+                        <span>📋</span>
+                        <span>任务</span>
+                    </div>
+                    <div class="nav-item" onclick="alert('商店页面 - 开发中')">
+                        <span>🛒</span>
+                        <span>商店</span>
+                    </div>
+                    <div class="nav-item" onclick="alert('成就页面 - 开发中')">
+                        <span>🏆</span>
+                        <span>成就</span>
+                    </div>
+                    <div class="nav-item" onclick="showProfile()">
+                        <span>👥</span>
+                        <span>团队</span>
+                    </div>
+                    <div class="nav-item active" onclick="showProfile()">
+                        <span>👤</span>
+                        <span>我</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 初始化
+        renderTasks();
+    </script>
+</body>
+</html>
