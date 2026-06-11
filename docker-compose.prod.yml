@@ -93,14 +93,13 @@ services:
 
   # ===========================================================================
   # 微信小程序后端 — miniapp-backend
-  # context 使用绝对路径（两个项目不在同一目录下）
-  # 容器内端口 3002，映射到宿主机 127.0.0.1:3002
+  # context 使用相对路径，假设 miniapp-backend 克隆为同级目录
+  # Linux 服务器上可使用 docker-compose.prod.linux.yml 覆盖此配置
   # ===========================================================================
   miniapp-backend:
     build:
-      # Windows Docker Desktop 支持绝对路径作为 build context
-      # Linux 服务器上需改为实际路径，如 /opt/fitquest/miniapp-backend
-      context: E:/fitquest-backend
+      # 相对路径：假设 fitquest-backend 克隆为 ../fitquest-backend
+      context: ../fitquest-backend
       dockerfile: Dockerfile
     # 明确镜像名称，便于部署脚本做版本标记和回滚
     image: fitquest-miniapp-backend:latest

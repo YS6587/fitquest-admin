@@ -1,0 +1,79 @@
+# =============================================================================
+# FitQuest 自动化部署工作流
+#
+# 触发条件：
+#   - 推送到 main 分支
+#   - 手动触发（workflow_dispatch）
+#
+# 部署流程：
+#   1. Checkout 代码
+#   2. SSH 到生产服务器
+#   3. 拉取最新代码
+#   4. 执行部署脚本（deploy.sh）
+#   5. 健康检查
+#   6. 失败则自动回滚
+#
+# 必要 secrets（在 GitHub 仓库设置中配置）：
+#   - SERVER_HOST: 服务器 IP 地址（如 49.232.215.10）
+#   - SERVER_USER: SSH 用户名（如 root）
+#   - SERVER_SSH_KEY: SSH 私钥（整个 id_rsa 文件内容）
+#   - SERVER_PORT: SSH 端口（默认 22）
+# =============================================================================
+
+name: 🚀 自动部署到生产服务器
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:  # 允许手动触发
+
+jobs:
+  deploy:
+    name: 部署到生产环境
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 📦 Checkout 代码
+        uses: actions/checkout@v4
+        
+      - name: 🔐 配置 SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+          
+      - name: 🚀 执行部署
+        run: |
+          ssh -o StrictHostKeyChecking=no \
+              -p ${{ secrets.SERVER_PORT || 22 }} \
+              ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+              "cd /opt/fitquest/backend && git pull && ./scripts/deploy.sh all"
+              
+      - name: ✅ 健康检查
+        run: |
+          sleep 10
+          echo "检查管理后台后端..."
+          curl -f http://${{ secrets.SERVER_HOST }}:3001/health || exit 1
+          echo "检查小程序后端..."
+          curl -f http://${{ secrets.SERVER_HOST }}:3002/health || exit 1
+          echo "✅ 部署成功，健康检查通过"
+          
+      - name: 🔄 部署失败则回滚
+        if: failure()
+        run: |
+          echo "⚠️ 部署失败，开始回滚..."
+          ssh -o StrictHostKeyChecking=no \
+              -p ${{ secrets.SERVER_PORT || 22 }} \
+              ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+              "cd /opt/fitquest/backend && ./scripts/rollback.sh admin-backend && ./scripts/rollback.sh miniapp-backend"
+          echo "✅ 回滚完成"
+          
+      - name: 📢 通知部署结果
+        if: always()
+        run: |
+          if [ "${{ job.status }}" == "success" ]; then
+            echo "🎉 部署成功！"
+          else
+            echo "❌ 部署失败，请查看日志"
+          fi

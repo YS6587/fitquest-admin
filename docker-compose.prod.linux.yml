@@ -1,0 +1,29 @@
+# =============================================================================
+# FitQuest 生产环境 Docker Compose 编排 - Linux 服务器覆盖配置
+#
+# 用法：
+#   docker compose -f docker-compose.prod.yml -f docker-compose.prod.linux.yml up -d
+#
+# 此文件覆盖 Windows 开发环境的配置，适配 Linux 生产服务器
+# =============================================================================
+
+services:
+  # ===========================================================================
+  # 微信小程序后端 — miniapp-backend (Linux 路径)
+  # ===========================================================================
+  miniapp-backend:
+    build:
+      context: /opt/fitquest/miniapp-backend
+      dockerfile: Dockerfile
+    environment:
+      # Linux 服务器上的小程序后端 URL
+      MINIAPP_API_URL: ${MINIAPP_API_URL:-http://49.232.215.10:3002}
+
+  # ===========================================================================
+  # 管理后台后端 — admin-backend (Linux 路径调整)
+  # ===========================================================================
+  admin-backend:
+    environment:
+      # Linux 服务器上的管理后台 URL
+      ADMIN_API_URL: ${ADMIN_API_URL:-http://49.232.215.10:3001}
+      CORS_ORIGIN: ${ADMIN_CORS_ORIGIN:-http://49.232.215.10:5173}
