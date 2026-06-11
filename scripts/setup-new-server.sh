@@ -5,10 +5,12 @@
 # 用途：在新购买的 Ubuntu 24.04 LTS 服务器上，一键完成所有初始化配置
 #
 # 用法：
-#   1. SSH 登录新服务器
+#   1. SSH 登录新服务器（支持 root 或 sudo 用户）
 #   2. 复制此脚本到服务器
 #   3. chmod +x setup-new-server.sh
 #   4. ./setup-new-server.sh
+#
+# 注意：如果当前用户不是 root，脚本会自动使用 sudo
 #
 # 执行完成后：
 #   - Docker 和 Docker Compose 已安装
@@ -20,6 +22,27 @@
 # =============================================================================
 
 set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# 权限检测
+# ---------------------------------------------------------------------------
+IS_ROOT=false
+SUDO=""
+
+if [[ $EUID -eq 0 ]]; then
+    IS_ROOT=true
+    log_ok "当前用户是 root"
+else
+    log_warn "当前用户不是 root，尝试使用 sudo..."
+    if sudo -n true 2>/dev/null; then
+        SUDO="sudo"
+        log_ok "sudo 权限可用"
+    else
+        log_err "当前用户没有 sudo 权限，且不是 root"
+        log_err "请使用 root 用户运行，或确保当前用户有 sudo 权限"
+        exit 1
+    fi
+fi
 
 # ---------------------------------------------------------------------------
 # 颜色输出
@@ -49,8 +72,8 @@ DOMAIN_API="api.fitquest.cn"        # 备案后修改为你的域名
 # ---------------------------------------------------------------------------
 step1_system_update() {
     log_step "步骤1/8：系统更新..."
-    apt update && apt upgrade -y
-    apt install -y curl wget git vim htop net-tools rsync gzip cron
+    $SUDO apt update && $SUDO apt upgrade -y
+    $SUDO apt install -y curl wget git vim htop net-tools rsync gzip cron
     log_ok "系统更新完成"
 }
 
@@ -61,16 +84,27 @@ step2_install_docker() {
     log_step "步骤2/8：安装 Docker..."
     
     # 安装 Docker
-    curl -fsSL https://get.docker.com | sh
-    systemctl enable docker
-    systemctl start docker
+    curl -fsSL https://get.docker.com | $SUDO sh
+    $SUDO systemctl enable docker
+    $SUDO systemctl start docker
+    
+    # 将当前用户加入 docker 组（非root用户需要）
+    if [[ "$IS_ROOT" == "false" ]]; then
+        $SUDO usermod -aG docker $(whoami)
+        log_warn "已将当前用户加入 docker 组，请重新登录后生效"
+        log_warn "如果需要立即使用 docker，请执行: newgrp docker"
+    fi
     
     # 安装 Docker Compose (v2)
-    apt install -y docker-compose-plugin
+    $SUDO apt install -y docker-compose-plugin
     
     # 验证安装
-    docker --version
-    docker compose version
+    docker --version || {
+        log_warn "docker 命令可能需要重新登录后才能使用"
+    }
+    docker compose version || {
+        log_warn "docker compose 可能需要重新登录后才能使用"
+    }
     
     log_ok "Docker 安装完成"
 }
@@ -81,17 +115,17 @@ step2_install_docker() {
 step3_firewall() {
     log_step "步骤3/8：配置防火墙..."
     
-    ufw default deny incoming
-    ufw default allow outgoing
-    ufw allow 22/tcp    # SSH
-    ufw allow 80/tcp    # HTTP
-    ufw allow 443/tcp   # HTTPS
-    ufw allow 3001/tcp  # admin-backend（如需外网调试）
-    ufw allow 3002/tcp  # miniapp-backend（如需外网调试）
+    $SUDO ufw default deny incoming
+    $SUDO ufw default allow outgoing
+    $SUDO ufw allow 22/tcp    # SSH
+    $SUDO ufw allow 80/tcp    # HTTP
+    $SUDO ufw allow 443/tcp   # HTTPS
+    $SUDO ufw allow 3001/tcp  # admin-backend（如需外网调试）
+    $SUDO ufw allow 3002/tcp  # miniapp-backend（如需外网调试）
     
     # 交互式确认
-    echo "y" | ufw enable
-    ufw status
+    echo "y" | $SUDO ufw enable
+    $SUDO ufw status
     
     log_ok "防火墙配置完成"
 }
@@ -102,14 +136,21 @@ step3_firewall() {
 step4_create_dirs() {
     log_step "步骤4/8：创建项目目录..."
     
-    mkdir -p ${PROJECT_DIR}/{backend,frontend,admin-frontend/dist,nginx,logs,scripts}
-    mkdir -p ${BACKUP_DIR}/{db,files}
-    mkdir -p ${LOG_DIR}
+    $SUDO mkdir -p ${PROJECT_DIR}/{backend,frontend,admin-frontend/dist,nginx,logs,scripts}
+    $SUDO mkdir -p ${BACKUP_DIR}/{db,files}
+    $SUDO mkdir -p ${LOG_DIR}
+    
+    # 设置目录权限（非root用户需要）
+    if [[ "$IS_ROOT" == "false" ]]; then
+        $SUDO chown -R $(whoami):$(whoami) ${PROJECT_DIR}
+        $SUDO chown -R $(whoami):$(whoami) ${BACKUP_DIR}
+        $SUDO chmod 755 ${LOG_DIR}
+    fi
     
     # 创建日志文件
-    touch ${LOG_DIR}/deploy.log
-    touch ${LOG_DIR}/health-check.log
-    touch ${LOG_DIR}/backup.log
+    $SUDO touch ${LOG_DIR}/deploy.log
+    $SUDO touch ${LOG_DIR}/health-check.log
+    $SUDO touch ${LOG_DIR}/backup.log
     
     log_ok "目录创建完成"
 }
@@ -120,7 +161,8 @@ step4_create_dirs() {
 step5_ssh_keys() {
     log_step "步骤5/8：生成 SSH 密钥..."
     
-    SSH_DIR="/root/.ssh"
+    # 生成密钥到用户目录（非root用户也能使用）
+    SSH_DIR="$HOME/.ssh"
     mkdir -p ${SSH_DIR}
     chmod 700 ${SSH_DIR}
     
@@ -147,10 +189,10 @@ step5_ssh_keys() {
 step6_nginx() {
     log_step "步骤6/8：安装 Nginx..."
     
-    apt install -y nginx
+    $SUDO apt install -y nginx
     
     # 创建 Nginx 配置文件
-    cat > /etc/nginx/sites-available/fitquest <<'EOF'
+    $SUDO tee /etc/nginx/sites-available/fitquest > /dev/null <<'EOF'
 # FitQuest Nginx 配置
 # 初始配置使用IP地址，备案后替换为域名
 
@@ -198,15 +240,15 @@ server {
 EOF
 
     # 启用配置
-    ln -sf /etc/nginx/sites-available/fitquest /etc/nginx/sites-enabled/
-    rm -f /etc/nginx/sites-enabled/default
+    $SUDO ln -sf /etc/nginx/sites-available/fitquest /etc/nginx/sites-enabled/
+    $SUDO rm -f /etc/nginx/sites-enabled/default
     
     # 测试配置
-    nginx -t
+    $SUDO nginx -t
     
     # 启动 Nginx
-    systemctl enable nginx
-    systemctl restart nginx
+    $SUDO systemctl enable nginx
+    $SUDO systemctl restart nginx
     
     log_ok "Nginx 配置完成"
 }
@@ -307,7 +349,7 @@ print_finish() {
     echo -e "${GREEN}╚══════════════════════════════════════════════════════════════╝${NC}"
     echo ""
     log_step "服务器信息："
-    echo "  - IP 地址: ${SERVER_IP}"
+    echo "  - 当前用户: $(whoami)"
     echo "  - 项目目录: ${PROJECT_DIR}"
     echo "  - 备份目录: ${BACKUP_DIR}"
     echo ""
@@ -318,12 +360,12 @@ print_finish() {
     echo "    （修改数据库密码、JWT密钥等）"
     echo ""
     echo "2️⃣  复制 SSH 私钥到 GitHub Secrets："
-    echo "    cat /root/.ssh/github_actions_key"
+    echo "    cat ~/.ssh/github_actions_key"
     echo "    然后添加到 GitHub → Settings → Secrets → Actions"
     echo ""
     echo "3️⃣  配置 GitHub Actions Secrets："
     echo "    SERVER_HOST = ${SERVER_IP}"
-    echo "    SERVER_USER = root"
+    echo "    SERVER_USER = $(whoami)"
     echo "    SERVER_SSH_KEY = （上一步复制的私钥内容）"
     echo ""
     echo "4️⃣  首次部署："
@@ -331,7 +373,7 @@ print_finish() {
     echo "    docker compose -f docker-compose.prod.yml up -d"
     echo ""
     echo "5️⃣  备案后修改域名："
-    echo "    vim /etc/nginx/sites-available/fitquest"
+    echo "    sudo vim /etc/nginx/sites-available/fitquest"
     echo "    将 server_name 改为你的域名"
     echo ""
     log_step "常用命令："
@@ -351,10 +393,14 @@ main() {
     echo -e "${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
     echo ""
     
-    # 检查 root 权限
+    # 检查权限（支持 root 或 sudo 用户）
     if [[ $EUID -ne 0 ]]; then
-       log_err "请使用 root 权限运行此脚本（sudo）"
-       exit 1
+       if ! sudo -n true 2>/dev/null; then
+           log_err "当前用户没有 sudo 权限"
+           log_err "请运行: sudo bash $0"
+           exit 1
+       fi
+       log_warn "非 root 用户，将使用 sudo 执行特权命令"
     fi
     
     step1_system_update
